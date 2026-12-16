@@ -11,6 +11,7 @@ import {
 import { StoryCard } from './StoryCard';
 import { AdSlot } from './AdSlot';
 import { PushOptIn } from './PushOptIn';
+import { TrendingStrip } from './TrendingStrip';
 
 type NavTab = 'all' | 'gov' | 'parishes' | 'saved';
 
@@ -86,6 +87,16 @@ export function NewsFeedClient({
     () => initialClusters.filter((c) => c.is_gov_program).length,
     [initialClusters],
   );
+
+  // Rank trending stories by multi-outlet coverage first, then recency (top 5).
+  const trendingClusters = useMemo(() => {
+    return [...initialClusters]
+      .sort((a, b) => {
+        if (b.source_count !== a.source_count) return b.source_count - a.source_count;
+        return new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime();
+      })
+      .slice(0, 5);
+  }, [initialClusters]);
 
   const filteredClusters = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -223,6 +234,10 @@ export function NewsFeedClient({
       {/* Main Content */}
       <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
         <AdSlot slot="top_banner" ads={ads} />
+
+        {activeTab === 'all' && selectedCategory === 'All' && !selectedParish && !query.trim() && (
+          <TrendingStrip clusters={trendingClusters} />
+        )}
 
         {activeTab === 'gov' && (
           <>
