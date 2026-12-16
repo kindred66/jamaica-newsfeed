@@ -3,6 +3,7 @@ import { fetchSource, normalizeItems } from './ingest';
 import { assignCandidates, notificationEvents, toWorkingClusters } from './cluster';
 import { embedTexts, neutralRewrite } from './lib/gemini';
 import {
+  backfillArticleImages,
   createSupabaseAdmin,
   findExistingHashes,
   getActiveSources,
@@ -99,6 +100,10 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
     if (!uniqueByHash.has(c.urlHash)) uniqueByHash.set(c.urlHash, c);
   }
   const existingHashes = await findExistingHashes(db, [...uniqueByHash.keys()]);
+  const existingWithImages = [...uniqueByHash.values()].filter((c) => existingHashes.has(c.urlHash) && c.imageUrl);
+  if (existingWithImages.length > 0) {
+    await backfillArticleImages(db, existingWithImages);
+  }
   const freshCandidates = [...uniqueByHash.values()].filter((c) => !existingHashes.has(c.urlHash));
 
   let newClusters = 0;
@@ -222,8 +227,12 @@ export default {
           return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
       }
-      const summary = await runIngestion(env);
-      return Response.json(summary);
+      try {
+        const summary = await runIngestion(env);
+        return Response.json(summary);
+      } catch (err) {
+        return Response.json({ error: (err as Error).message }, { status: 500 });
+      }
     }
 
     return Response.json({ error: 'Not found' }, { status: 404 });

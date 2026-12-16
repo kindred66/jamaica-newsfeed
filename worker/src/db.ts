@@ -3,18 +3,20 @@ import type { Candidate, ClusterArticle, ClusterRow, Env, SourceRow } from './ty
 import type { WorkingCluster } from './cluster';
 
 export function createSupabaseAdmin(env: Env): SupabaseClient {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient(env.SUPABASE_URL.trim(), env.SUPABASE_SERVICE_ROLE_KEY.trim(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 
 export async function getActiveSources(db: SupabaseClient): Promise<SourceRow[]> {
-  const { data, error } = await db
+  const { data, error, status, statusText } = await db
     .from('sources')
     .select('id, slug, name, feed_url, ingestion_type, is_official_gov, etag, last_modified, is_active')
     .eq('is_active', true)
     .order('slug');
-  if (error) throw new Error(`Failed to load sources: ${error.message}`);
+  if (error) {
+    throw new Error(`Failed to load sources (${status} ${statusText}): ${error.message || JSON.stringify(error)}`);
+  }
   return (data ?? []) as SourceRow[];
 }
 
@@ -139,6 +141,7 @@ export async function insertArticles(
     canonical_url: c.canonicalUrl,
     url_hash: c.urlHash,
     content_snippet: c.snippet,
+    image_url: c.imageUrl,
     category: c.category,
     published_at: c.publishedAt,
     embedding: c.embedding ? JSON.stringify(c.embedding) : null,
@@ -150,6 +153,17 @@ export async function insertArticles(
     .select('id');
   if (error) throw new Error(`Failed to insert articles: ${error.message}`);
   return data?.length ?? 0;
+}
+
+export async function backfillArticleImages(db: SupabaseClient, candidates: Candidate[]): Promise<void> {
+  const withImg = candidates.filter((c) => c.imageUrl);
+  for (const c of withImg.slice(0, 60)) {
+    await db
+      .from('articles')
+      .update({ image_url: c.imageUrl })
+      .eq('url_hash', c.urlHash)
+      .is('image_url', null);
+  }
 }
 
 export interface SyncRunInput {

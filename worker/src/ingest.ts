@@ -63,6 +63,8 @@ export async function normalizeItems(
       isOfficialGovSource: Boolean(source.is_official_gov),
     });
 
+    const imageUrl = item.imageUrl ? canonicalizeUrl(item.imageUrl) : null;
+
     out.push({
       sourceId: source.id,
       sourceSlug: source.slug,
@@ -70,6 +72,7 @@ export async function normalizeItems(
       canonicalUrl,
       urlHash,
       snippet,
+      imageUrl,
       publishedAt: normalizeToJamaica(item.publishedRaw, now),
       category: cls.category,
       parish: cls.parish,

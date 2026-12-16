@@ -136,16 +136,13 @@ export function NewsFeedClient({
         <div className="mx-auto max-w-2xl px-4 pb-3 pt-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {/* Jamaican Flag-inspired JA Mark */}
-              <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-[#009B3A] shadow-lg shadow-[#009B3A]/25 ring-1 ring-[#FED100]/40">
-                <svg aria-hidden="true" viewBox="0 0 40 40" className="absolute inset-0 h-full w-full">
-                  <polygon points="0,0 16,20 0,40" fill="#060708" />
-                  <polygon points="40,0 24,20 40,40" fill="#060708" />
-                  <path d="M0 0 L40 40 M40 0 L0 40" stroke="#FED100" strokeWidth="5" />
+              {/* Jamaican Flag */}
+              <div className="relative h-9 w-12 shrink-0 overflow-hidden rounded-xl bg-[#009B3A] shadow-lg shadow-[#009B3A]/20 ring-1 ring-white/15">
+                <svg aria-hidden="true" viewBox="0 0 48 36" className="h-full w-full">
+                  <polygon points="0,0 20,18 0,36" fill="#060708" />
+                  <polygon points="48,0 28,18 48,36" fill="#060708" />
+                  <path d="M0 0 L48 36 M48 0 L0 36" stroke="#FED100" strokeWidth="5.5" />
                 </svg>
-                <span className="relative rounded bg-[#060708]/80 px-1 py-0.5 text-[11px] font-black tracking-tight text-[#FED100]">
-                  JA
-                </span>
               </div>
               <div>
                 <h1 className="text-lg font-bold tracking-tight text-white">

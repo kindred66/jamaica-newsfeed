@@ -12,6 +12,7 @@ export interface ArticleLink {
   id: string;
   title: string;
   canonical_url: string;
+  image_url: string | null;
   published_at: string;
   source: SourceInfo | null;
 }

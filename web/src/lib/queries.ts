@@ -22,6 +22,7 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
         id,
         title,
         canonical_url,
+        image_url,
         published_at,
         source:sources (
           id,
@@ -45,6 +46,7 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
       id: string;
       title: string;
       canonical_url: string;
+      image_url: string | null;
       published_at: string;
       source: ArticleLink['source'] | ArticleLink['source'][];
     }>;
@@ -61,6 +63,7 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
         id: a.id,
         title: a.title,
         canonical_url: a.canonical_url,
+        image_url: a.image_url ?? null,
         published_at: a.published_at,
         source: src,
       });

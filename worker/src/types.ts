@@ -31,6 +31,7 @@ export interface RawItem {
   title: string;
   url: string;
   snippet: string | null;
+  imageUrl?: string | null;
   publishedRaw: string | null;
   feedCategories: string[];
 }
@@ -59,6 +60,7 @@ export interface Candidate {
   canonicalUrl: string;
   urlHash: string;
   snippet: string | null;
+  imageUrl: string | null;
   publishedAt: string; // ISO-8601 with -05:00 offset (America/Jamaica)
   category: Category;
   parish: string | null;

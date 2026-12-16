@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import type { StoryClusterItem } from '@/lib/types';
 import { formatRelativeJamaica } from '@/lib/time';
 
@@ -29,6 +32,8 @@ interface StoryCardProps {
 export function StoryCard({ cluster, saved = false, onToggleSave }: StoryCardProps) {
   const badgeStyle = CATEGORY_STYLE[cluster.category] ?? CATEGORY_STYLE.General;
   const timeLabel = formatRelativeJamaica(cluster.last_updated_at);
+  const thumbnailUrl = cluster.articles.find((a) => Boolean(a.image_url))?.image_url ?? null;
+  const [imgFailed, setImgFailed] = useState(false);
 
   return (
     <article className="group relative rounded-3xl border border-white/[0.08] bg-white/[0.035] p-4 backdrop-blur-md transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.055] sm:p-5">
@@ -76,15 +81,30 @@ export function StoryCard({ cluster, saved = false, onToggleSave }: StoryCardPro
         </div>
       </div>
 
-      <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-white sm:text-lg">
-        {cluster.neutral_headline}
-      </h2>
+      <div className="flex items-start gap-3.5">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-white sm:text-lg">
+            {cluster.neutral_headline}
+          </h2>
 
-      {cluster.neutral_summary && (
-        <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-          {cluster.neutral_summary}
-        </p>
-      )}
+          {cluster.neutral_summary && (
+            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-400">
+              {cluster.neutral_summary}
+            </p>
+          )}
+        </div>
+
+        {thumbnailUrl && !imgFailed && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={thumbnailUrl}
+            alt=""
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="h-20 w-20 shrink-0 rounded-2xl bg-white/[0.06] object-cover ring-1 ring-white/10 sm:h-24 sm:w-24"
+          />
+        )}
+      </div>
 
       {cluster.articles.length > 0 && (
         <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
