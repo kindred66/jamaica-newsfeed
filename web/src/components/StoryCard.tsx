@@ -17,6 +17,7 @@ const SHORT_OUTLET_NAME: Record<string, string> = {
   cvm: 'CVM TV',
   tvj: 'TVJ',
   observer: 'Observer',
+  'western-mirror': 'Western Mirror',
 };
 
 export function StoryCard({ cluster }: { cluster: StoryClusterItem }) {

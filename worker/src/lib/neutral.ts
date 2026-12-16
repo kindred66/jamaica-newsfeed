@@ -1,7 +1,7 @@
 import { fingerprint, similarity } from './similarity';
 
 const OUTLET_NAMES =
-  'Jamaica Observer|Observer|Nationwide 90 ?FM|Nationwide News(?:net)?|Nationwide|CVM ?TV|CVM|TVJ|Television Jamaica|JIS|Jamaica Information Service|RJR(?: News)?|Radio Jamaica(?: News)?|Gleaner|Loop(?: Jamaica| News)?';
+  'Jamaica Observer|Observer|Nationwide 90 ?FM|Nationwide News(?:net)?|Nationwide|CVM ?TV|CVM|TVJ|Television Jamaica|JIS|Jamaica Information Service|Western Mirror|RJR(?: News)?|Radio Jamaica(?: News)?|Gleaner|Loop(?: Jamaica| News)?';
 
 const PREFIX = /^\s*(?:breaking(?: news)?|watch|video|photos?|gallery|update[d]?|exclusive|just in|listen|live|developing|audio|opinion|editorial|sponsored)\s*[:|\-\u2013\u2014!]+\s*/i;
 const SUFFIX = new RegExp(`\\s*(?:[|\\-\\u2013\\u2014:]\\s*)(?:${OUTLET_NAMES})\\s*$`, 'i');

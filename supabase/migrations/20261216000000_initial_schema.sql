@@ -214,4 +214,5 @@ INSERT INTO public.sources (slug, name, feed_url, ingestion_type, is_official_go
   ('nationwide', 'Nationwide 90FM', 'https://nationwideradiojm.com/feed/', 'rss', FALSE),
   ('cvm', 'CVM TV', 'https://cvmtv.com/feed/', 'rss', FALSE),
   ('tvj', 'Television Jamaica (TVJ)', 'https://www.televisionjamaica.com', 'html_scrape', FALSE),
-  ('observer', 'Jamaica Observer', 'https://www.jamaicaobserver.com/feed/', 'rss', FALSE);
+  ('observer', 'Jamaica Observer', 'https://www.jamaicaobserver.com/feed/', 'rss', FALSE),
+  ('western-mirror', 'Western Mirror', 'https://westernmirror.com/feed/', 'rss', FALSE);

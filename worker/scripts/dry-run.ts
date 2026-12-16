@@ -4,6 +4,7 @@ import { normalizeItems } from '../src/ingest';
 const FEEDS = [
   { id: '1', slug: 'nationwide', url: 'https://nationwideradiojm.com/feed/', is_official_gov: false },
   { id: '2', slug: 'observer', url: 'https://www.jamaicaobserver.com/feed/', is_official_gov: false },
+  { id: '3', slug: 'western-mirror', url: 'https://westernmirror.com/feed/', is_official_gov: false },
 ];
 
 async function main() {
