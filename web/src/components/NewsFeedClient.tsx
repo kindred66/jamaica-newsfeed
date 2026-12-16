@@ -127,21 +127,33 @@ export function NewsFeedClient({
 
   return (
     <div className="min-h-screen pb-28">
-      {/* Modern App Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#09090d]/85 backdrop-blur-xl">
-        <div className="mx-auto max-w-2xl px-4 pb-3 pt-4">
+      {/* Modern App Header with Jamaican Flag Accent */}
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#060708]/90 backdrop-blur-xl">
+        <div
+          aria-hidden="true"
+          className="h-1 w-full bg-[linear-gradient(90deg,#009B3A_0%,#009B3A_38%,#FED100_50%,#000000_62%,#009B3A_100%)]"
+        />
+        <div className="mx-auto max-w-2xl px-4 pb-3 pt-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-amber-400 text-sm font-black text-zinc-950 shadow-lg shadow-emerald-500/20">
-                JA
+              {/* Jamaican Flag-inspired JA Mark */}
+              <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-[#009B3A] shadow-lg shadow-[#009B3A]/25 ring-1 ring-[#FED100]/40">
+                <svg aria-hidden="true" viewBox="0 0 40 40" className="absolute inset-0 h-full w-full">
+                  <polygon points="0,0 16,20 0,40" fill="#060708" />
+                  <polygon points="40,0 24,20 40,40" fill="#060708" />
+                  <path d="M0 0 L40 40 M40 0 L0 40" stroke="#FED100" strokeWidth="5" />
+                </svg>
+                <span className="relative rounded bg-[#060708]/80 px-1 py-0.5 text-[11px] font-black tracking-tight text-[#FED100]">
+                  JA
+                </span>
               </div>
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-400/90">
-                  Jamaica · Live Wire
-                </p>
                 <h1 className="text-lg font-bold tracking-tight text-white">
-                  Jamaica Newsfeed
+                  My Jamaica News Feed
                 </h1>
+                <p className="text-[11px] font-medium text-zinc-400">
+                  Multi-source news · <span className="text-[#FED100]">Zero paywalls</span> · Gov alerts
+                </p>
               </div>
             </div>
             <PushOptIn />
@@ -168,7 +180,7 @@ export function NewsFeedClient({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search headlines, ministries, parishes..."
-              className="w-full rounded-full border border-white/10 bg-white/[0.06] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-zinc-500 transition focus:border-emerald-500/60 focus:bg-white/[0.09] focus:outline-none"
+              className="w-full rounded-full border border-white/10 bg-white/[0.06] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#FED100]/60 focus:bg-white/[0.09] focus:outline-none"
             />
           </div>
 
@@ -184,7 +196,7 @@ export function NewsFeedClient({
                     onClick={() => setSelectedCategory(category)}
                     className={
                       active
-                        ? 'shrink-0 rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 shadow-sm shadow-emerald-500/25'
+                        ? 'shrink-0 rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3.5 py-1.5 text-xs font-bold text-[#060708] shadow-sm shadow-[#009B3A]/30'
                         : 'shrink-0 rounded-full bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/[0.1] hover:text-white'
                     }
                   >
@@ -312,7 +324,7 @@ export function NewsFeedClient({
                 onClick={() => setActiveTab(item.id)}
                 className={
                   active
-                    ? 'flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 px-4 py-2 text-xs font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition'
+                    ? 'flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-4 py-2 text-xs font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition'
                     : 'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.08] hover:text-white'
                 }
               >

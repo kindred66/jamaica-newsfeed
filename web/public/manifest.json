@@ -1,6 +1,6 @@
 {
-  "name": "Jamaica Newsfeed",
-  "short_name": "JA Newsfeed",
+  "name": "My Jamaica News Feed",
+  "short_name": "JA News Feed",
   "description": "Unbiased Jamaican news aggregator & Government Program Alerts.",
   "start_url": "/",
   "scope": "/",

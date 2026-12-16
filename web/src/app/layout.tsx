@@ -13,14 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Jamaica Newsfeed — Unbiased News & Gov Program Alerts',
+  title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
   description:
     'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed. Free to read with direct outlet attribution.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'JA Newsfeed',
+    title: 'My Jamaica News Feed',
   },
   icons: {
     icon: [
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#09090d',
+  themeColor: '#060708',
   width: 'device-width',
   initialScale: 1,
 };
@@ -44,7 +44,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}>
-      <body className="min-h-full bg-[#09090d] text-zinc-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-100">
+      <body className="min-h-full bg-[#060708] text-zinc-100 font-sans selection:bg-[#009B3A]/40 selection:text-[#FED100]">
         {children}
       </body>
     </html>
