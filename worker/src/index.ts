@@ -1,0 +1,231 @@
+import type { Candidate, Env, SourceRow } from './types';
+import { fetchSource, normalizeItems } from './ingest';
+import { assignCandidates, notificationEvents, toWorkingClusters } from './cluster';
+import { embedTexts, neutralRewrite } from './lib/gemini';
+import {
+  createSupabaseAdmin,
+  findExistingHashes,
+  getActiveSources,
+  getRecentClusters,
+  insertArticles,
+  matchClustersByEmbedding,
+  persistClusters,
+  recordSyncRuns,
+  updateSourceValidators,
+  type SyncRunInput,
+} from './db';
+
+export interface RunSummary {
+  sourcesChecked: number;
+  itemsFound: number;
+  itemsInserted: number;
+  newClusters: number;
+  updatedClusters: number;
+  notificationsSent: number;
+  errors: Array<{ slug: string; message: string }>;
+}
+
+interface SourceFetchState {
+  source: SourceRow;
+  status: 'ok' | 'not_modified' | 'error';
+  itemsFound: number;
+  itemsInserted: number;
+  errorMessage: string | null;
+  candidates: Candidate[];
+}
+
+export async function runIngestion(env: Env): Promise<RunSummary> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+  }
+
+  const db = createSupabaseAdmin(env);
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const windowHours = Math.max(1, Number(env.CLUSTER_WINDOW_HOURS ?? '36') || 36);
+  const maxItems = Math.max(1, Number(env.MAX_ITEMS_PER_SOURCE ?? '30') || 30);
+  const maxRewrites = Math.max(0, Number(env.MAX_GEMINI_REWRITES ?? '6') || 6);
+  const sinceIso = new Date(now.getTime() - windowHours * 3_600_000).toISOString();
+
+  const sources = await getActiveSources(db);
+  const states: SourceFetchState[] = [];
+
+  for (const source of sources) {
+    try {
+      const outcome = await fetchSource(source);
+      if (outcome.kind === 'not_modified') {
+        states.push({
+          source,
+          status: 'not_modified',
+          itemsFound: 0,
+          itemsInserted: 0,
+          errorMessage: null,
+          candidates: [],
+        });
+        continue;
+      }
+
+      const candidates = await normalizeItems(source, outcome.items, maxItems, now);
+      if (outcome.etag !== source.etag || outcome.lastModified !== source.last_modified) {
+        await updateSourceValidators(db, source.id, outcome.etag, outcome.lastModified);
+      }
+
+      states.push({
+        source,
+        status: 'ok',
+        itemsFound: outcome.items.length,
+        itemsInserted: 0,
+        errorMessage: null,
+        candidates,
+      });
+    } catch (err) {
+      const msg = (err as Error).message || 'Unknown fetch error';
+      console.error(`[${source.slug}] fetch failed:`, msg);
+      states.push({
+        source,
+        status: 'error',
+        itemsFound: 0,
+        itemsInserted: 0,
+        errorMessage: msg.slice(0, 500),
+        candidates: [],
+      });
+    }
+  }
+
+  // Deduplicate across this batch and against existing DB articles by url_hash.
+  const allCandidates = states.flatMap((s) => s.candidates);
+  const uniqueByHash = new Map<string, Candidate>();
+  for (const c of allCandidates) {
+    if (!uniqueByHash.has(c.urlHash)) uniqueByHash.set(c.urlHash, c);
+  }
+  const existingHashes = await findExistingHashes(db, [...uniqueByHash.keys()]);
+  const freshCandidates = [...uniqueByHash.values()].filter((c) => !existingHashes.has(c.urlHash));
+
+  let newClusters = 0;
+  let updatedClusters = 0;
+  let totalInserted = 0;
+  let notificationsSent = 0;
+
+  if (freshCandidates.length > 0) {
+    // Optional Gemini embeddings for semantic clustering.
+    const vectors = await embedTexts(
+      env,
+      freshCandidates.map((c) => `${c.title}\n${c.snippet ?? ''}`.trim()),
+    );
+    if (vectors) {
+      freshCandidates.forEach((c, i) => {
+        c.embedding = vectors[i];
+      });
+    }
+
+    const recentRows = await getRecentClusters(db, sinceIso);
+    const clusters = toWorkingClusters(recentRows);
+    const embeddingMatches = vectors
+      ? await matchClustersByEmbedding(db, vectors, sinceIso)
+      : undefined;
+
+    const assignment = assignCandidates(clusters, freshCandidates, { embeddingMatches, now });
+
+    // Optional neutral rewrite via Gemini for touched multi-source clusters.
+    if (env.GEMINI_API_KEY && maxRewrites > 0) {
+      const multiSourceTouched = clusters.filter((c) => c.touched && c.members.length >= 2).slice(0, maxRewrites);
+      for (const cluster of multiSourceTouched) {
+        const rewritten = await neutralRewrite(
+          env,
+          cluster.members.map((m) => ({ outlet: m.sourceId ?? 'outlet', title: m.title, snippet: m.snippet })),
+        );
+        if (rewritten) {
+          cluster.headline = rewritten.headline;
+          if (rewritten.summary) cluster.summary = rewritten.summary;
+        }
+      }
+    }
+
+    newClusters = clusters.filter((c) => c.isNew && c.touched).length;
+    updatedClusters = clusters.filter((c) => !c.isNew && c.touched).length;
+
+    await persistClusters(db, clusters, nowIso);
+    totalInserted = await insertArticles(db, freshCandidates, assignment);
+
+    // Count per-source insertions for sync_runs.
+    const insertedPerSource = new Map<string, number>();
+    for (const c of freshCandidates) {
+      insertedPerSource.set(c.sourceId, (insertedPerSource.get(c.sourceId) ?? 0) + 1);
+    }
+    for (const s of states) {
+      if (s.status === 'ok') s.itemsInserted = insertedPerSource.get(s.source.id) ?? 0;
+    }
+
+    // Optional Web Push webhook notification.
+    if (env.PUSH_WEBHOOK_URL) {
+      const events = notificationEvents(clusters);
+      if (events.length > 0) {
+        try {
+          const res = await fetch(env.PUSH_WEBHOOK_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(env.PUSH_WEBHOOK_SECRET ? { 'x-push-secret': env.PUSH_WEBHOOK_SECRET } : {}),
+            },
+            body: JSON.stringify({ events }),
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (res.ok) notificationsSent = events.length;
+        } catch (err) {
+          console.warn('Push webhook failed:', (err as Error).message);
+        }
+      }
+    }
+  }
+
+  const syncRuns: SyncRunInput[] = states.map((s) => ({
+    source_id: s.source.id,
+    status: s.status,
+    items_found: s.itemsFound,
+    items_inserted: s.itemsInserted,
+    error_message: s.errorMessage,
+  }));
+  await recordSyncRuns(db, syncRuns);
+
+  return {
+    sourcesChecked: sources.length,
+    itemsFound: states.reduce((acc, s) => acc + s.itemsFound, 0),
+    itemsInserted: totalInserted,
+    newClusters,
+    updatedClusters,
+    notificationsSent,
+    errors: states
+      .filter((s) => s.status === 'error')
+      .map((s) => ({ slug: s.source.slug, message: s.errorMessage ?? 'error' })),
+  };
+}
+
+export default {
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      runIngestion(env).then((summary) => {
+        console.log('Ingestion summary:', JSON.stringify(summary));
+      }),
+    );
+  },
+
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (request.method === 'GET' && url.pathname === '/health') {
+      return Response.json({ ok: true, service: 'jamaica-newsfeed-worker' });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/run') {
+      if (env.ADMIN_TOKEN) {
+        const auth = request.headers.get('Authorization');
+        if (auth !== `Bearer ${env.ADMIN_TOKEN}`) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+      }
+      const summary = await runIngestion(env);
+      return Response.json(summary);
+    }
+
+    return Response.json({ error: 'Not found' }, { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;

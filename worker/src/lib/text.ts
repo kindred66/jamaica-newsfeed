@@ -1,0 +1,46 @@
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  rsquo: '\u2019', lsquo: '\u2018', rdquo: '\u201D', ldquo: '\u201C',
+  ndash: '\u2013', mdash: '\u2014', hellip: '\u2026', eacute: '\u00E9', copy: '\u00A9',
+};
+
+export function decodeEntities(input: string): string {
+  return input.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] === '#') {
+      const n = code[1]?.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : match;
+    }
+    return NAMED_ENTITIES[code.toLowerCase()] ?? match;
+  });
+}
+
+export function stripHtml(input: string): string {
+  return decodeEntities(
+    input
+      .replace(/<(script|style|noscript|iframe)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<\/(p|div|li|h\d)>/gi, ' ')
+      .replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Generic "KINGSTON, Jamaica —" dateline carries no location signal. */
+const GENERIC_DATELINE = /^\s*KINGSTON,\s*Jamaica\s*[\u2014\u2013-]+\s*/i;
+const WP_BOILERPLATE = /\s*The post .{1,300}? appeared first on .{1,120}?\.?\s*$/i;
+
+export function cleanSnippet(input: string | null | undefined, maxLength = 300): string | null {
+  if (!input) return null;
+  let text = stripHtml(input).replace(WP_BOILERPLATE, '').replace(GENERIC_DATELINE, '');
+  text = text.replace(/\s*\[(?:\u2026|\.\.\.)\]\s*$/, '\u2026').trim();
+  if (!text) return null;
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:]+$/, '')}\u2026`;
+}
+
+export function cleanTitle(input: string): string {
+  return stripHtml(input).replace(/\s+/g, ' ').trim();
+}

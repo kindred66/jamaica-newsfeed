@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { canonicalizeUrl, hashUrl } from '../src/lib/url';
+import { normalizeToJamaica } from '../src/lib/time';
+import { classifyArticle, detectParish } from '../src/lib/classify';
+import { fingerprint, similarity, TEXT_MATCH_THRESHOLD } from '../src/lib/similarity';
+import { neutralHeadlineFor, neutralizeHeadline } from '../src/lib/neutral';
+import { parseFeed } from '../src/fetchers/rss';
+import { assignCandidates, toWorkingClusters } from '../src/cluster';
+
+describe('url canonicalization & hashing', () => {
+  it('strips tracking parameters and normalizes protocol/trailing slash in hash', async () => {
+    const a = canonicalizeUrl('http://www.nationwideradiojm.com/story-one/?utm_source=fb&fbclid=123&page=2#top');
+    const b = canonicalizeUrl('https://nationwideradiojm.com/story-one?page=2&gclid=abc');
+    expect(a).toBe('https://www.nationwideradiojm.com/story-one/?page=2');
+    expect(b).toBe('https://nationwideradiojm.com/story-one?page=2');
+    expect(await hashUrl(a!)).toBe(await hashUrl(b!));
+  });
+});
+
+describe('Jamaica time normalization', () => {
+  it('converts UTC timestamps to -05:00 without DST', () => {
+    expect(normalizeToJamaica('Wed, 16 Dec 2026 20:57:56 +0000')).toBe('2026-12-16T15:57:56-05:00');
+    expect(normalizeToJamaica('2026-07-04T12:00:00Z')).toBe('2026-07-04T07:00:00-05:00');
+  });
+
+  it('interprets zone-less ISO dates as Jamaica local time', () => {
+    expect(normalizeToJamaica('2026-12-16T14:30:00', new Date('2026-12-16T22:00:00Z'))).toBe(
+      '2026-12-16T14:30:00-05:00',
+    );
+  });
+});
+
+describe('classification & parish detection', () => {
+  it('flags official JIS grant/programme notices as Government & Public Programs', () => {
+    const cls = classifyArticle({
+      title: 'HEART/NSTA Trust opens applications for 2027 skills training grants in Manchester',
+      snippet: 'Applications are now open for eligible youth in Mandeville.',
+      feedCategories: ['News'],
+      isOfficialGovSource: true,
+    });
+    expect(cls.isGovProgram).toBe(true);
+    expect(cls.category).toBe('Government & Public Programs');
+    expect(cls.parish).toBe('Manchester');
+  });
+
+  it('distinguishes New Kingston (St. Andrew) from Kingston', () => {
+    expect(detectParish('Traffic advisory issued for New Kingston corridor')).toBe('St. Andrew');
+    expect(detectParish('Downtown Kingston market upgrade begins')).toBe('Kingston');
+  });
+});
+
+describe('similarity & neutral clustering', () => {
+  it('matches cross-outlet headlines about the same event', () => {
+    const a = fingerprint('BREAKING: Five killed in four-vehicle crash in Mammee Bay, St Ann - Observer');
+    const b = fingerprint('Five people dead following Mammee Bay multi-vehicle collision');
+    expect(similarity(a, b)).toBeGreaterThanOrEqual(TEXT_MATCH_THRESHOLD);
+  });
+
+  it('strips outlet framing and loaded verbs', () => {
+    expect(neutralizeHeadline('BREAKING: Golding SLAMS Holness over budget! - Nationwide 90FM')).toBe(
+      'Golding criticises Holness over budget',
+    );
+    const chosen = neutralHeadlineFor([
+      'SHOCKING! Crawford blasts Golding in fiery letter - Nationwide',
+      'Damion Crawford to challenge Mark Golding for PNP presidency',
+    ]);
+    expect(chosen).not.toContain('SHOCKING');
+  });
+
+  it('clusters matching candidates and increments distinct source count', () => {
+    const clusters = toWorkingClusters([]);
+    const candidates = [
+      {
+        sourceId: 'src-1',
+        sourceSlug: 'observer',
+        title: 'Five killed in four-vehicle crash in Mammee Bay, St Ann',
+        canonicalUrl: 'https://www.jamaicaobserver.com/crash-1',
+        urlHash: 'h1',
+        snippet: 'Five people died in a four-vehicle crash in Mammee Bay, St Ann.',
+        publishedAt: '2026-12-16T15:00:00-05:00',
+        category: 'General' as const,
+        parish: 'St. Ann',
+        isGovProgram: false,
+      },
+      {
+        sourceId: 'src-2',
+        sourceSlug: 'nationwide',
+        title: 'Five dead following Mammee Bay four-vehicle crash in St Ann',
+        canonicalUrl: 'https://nationwideradiojm.com/crash-1',
+        urlHash: 'h2',
+        snippet: 'Police confirm five fatalities in Mammee Bay.',
+        publishedAt: '2026-12-16T15:15:00-05:00',
+        category: 'General' as const,
+        parish: 'St. Ann',
+        isGovProgram: false,
+      },
+    ];
+    const map = assignCandidates(clusters, candidates);
+    expect(map.get('h1')).toBe(map.get('h2'));
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0]?.sourceCount).toBe(2);
+  });
+});
+
+describe('RSS parser', () => {
+  it('parses RSS 2.0 items cleanly and rejects HTML pages', () => {
+    const xml = `<?xml version="1.0"?><rss version="2.0"><channel><title>Test</title><item><title>Test &amp; Story</title><link>https://example.com/a</link><pubDate>Wed, 16 Dec 2026 20:00:00 +0000</pubDate><description><![CDATA[<p>Hello Jamaica</p>]]></description><category>News</category></item></channel></rss>`;
+    const items = parseFeed(xml);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.title).toBe('Test & Story');
+    expect(() => parseFeed('<!doctype html><html><body>SPA</body></html>')).toThrow();
+  });
+});

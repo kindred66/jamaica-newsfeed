@@ -1,0 +1,80 @@
+import type { Candidate, FetchOutcome, RawItem, SourceRow } from './types';
+import { conditionalFetch } from './fetchers/http';
+import { parseFeed } from './fetchers/rss';
+import { parseWpPosts, wpPostsUrl } from './fetchers/wpjson';
+import { scrapeHtml } from './fetchers/html';
+import { canonicalizeUrl, hashUrl } from './lib/url';
+import { normalizeToJamaica } from './lib/time';
+import { cleanSnippet, cleanTitle } from './lib/text';
+import { classifyArticle } from './lib/classify';
+
+/** Fetch a source using conditional HTTP and return raw items. */
+export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
+  switch (source.ingestion_type) {
+    case 'rss': {
+      const res = await conditionalFetch(
+        source.feed_url,
+        source,
+        'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1',
+      );
+      if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+      return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified };
+    }
+    case 'wp_json': {
+      const res = await conditionalFetch(wpPostsUrl(source.feed_url), source, 'application/json');
+      if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+      return { kind: 'ok', items: parseWpPosts(res.body), etag: res.etag, lastModified: res.lastModified };
+    }
+    case 'html_scrape': {
+      const res = await conditionalFetch(source.feed_url, source, 'text/html,application/xhtml+xml');
+      if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+      const items = await scrapeHtml(res.body, res.finalUrl);
+      if (items.length === 0) throw new Error('HTML scrape found no headline links (page layout may have changed)');
+      return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
+    }
+    default:
+      throw new Error(`Unsupported ingestion_type: ${String(source.ingestion_type)}`);
+  }
+}
+
+/** Normalize raw items into candidates (canonical URL, hash, Jamaica timestamp, classification). */
+export async function normalizeItems(
+  source: Pick<SourceRow, 'id' | 'slug' | 'is_official_gov'>,
+  items: RawItem[],
+  maxItems: number,
+  now: Date = new Date(),
+): Promise<Candidate[]> {
+  const out: Candidate[] = [];
+  const seen = new Set<string>();
+  for (const item of items.slice(0, maxItems)) {
+    const canonicalUrl = canonicalizeUrl(item.url);
+    if (!canonicalUrl) continue;
+    const urlHash = await hashUrl(canonicalUrl);
+    if (seen.has(urlHash)) continue;
+    seen.add(urlHash);
+
+    const title = cleanTitle(item.title);
+    if (title.length < 8) continue;
+    const snippet = cleanSnippet(item.snippet);
+    const cls = classifyArticle({
+      title,
+      snippet,
+      feedCategories: item.feedCategories,
+      isOfficialGovSource: Boolean(source.is_official_gov),
+    });
+
+    out.push({
+      sourceId: source.id,
+      sourceSlug: source.slug,
+      title,
+      canonicalUrl,
+      urlHash,
+      snippet,
+      publishedAt: normalizeToJamaica(item.publishedRaw, now),
+      category: cls.category,
+      parish: cls.parish,
+      isGovProgram: cls.isGovProgram,
+    });
+  }
+  return out;
+}
