@@ -38,7 +38,7 @@ export function PushOptIn() {
 
   const togglePush = async () => {
     if (!vapidPublicKey) {
-      setStatusMsg('Push keys not configured yet.');
+      setStatusMsg('Push keys not configured');
       setTimeout(() => setStatusMsg(null), 3000);
       return;
     }
@@ -87,22 +87,26 @@ export function PushOptIn() {
 
   return (
     <div className="flex items-center gap-2">
-      {statusMsg && (
-        <span className="hidden text-xs text-slate-500 dark:text-slate-400 sm:inline">{statusMsg}</span>
-      )}
+      {statusMsg && <span className="hidden text-xs text-zinc-400 sm:inline">{statusMsg}</span>}
       <button
         type="button"
         disabled={busy}
         onClick={togglePush}
         className={
           subscribed
-            ? 'inline-flex items-center gap-1.5 rounded-full border border-emerald-600 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
-            : 'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+            ? 'inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30'
+            : 'inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-semibold text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/[0.12] hover:text-white'
         }
         title="Get alerts for breaking news and Government Programs"
       >
-        <span aria-hidden="true">{subscribed ? '🔔' : '🔕'}</span>
-        <span>{subscribed ? 'Alerts On' : 'Get Alerts'}</span>
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+          />
+        </svg>
+        <span>{subscribed ? 'Alerts On' : 'Alerts'}</span>
       </button>
     </div>
   );

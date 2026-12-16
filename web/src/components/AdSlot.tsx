@@ -42,10 +42,10 @@ export function AdSlot({ slot, ads }: AdSlotProps) {
     return (
       <aside
         aria-label="Sponsored advertisement"
-        className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50"
+        className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-3.5 backdrop-blur-md"
       >
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Sponsored
           </span>
         </div>
@@ -58,7 +58,7 @@ export function AdSlot({ slot, ads }: AdSlotProps) {
             data-full-width-responsive="true"
           />
         ) : (
-          <div className="flex min-h-[72px] items-center justify-center rounded-lg border border-dashed border-slate-200 text-xs text-slate-400 dark:border-slate-700">
+          <div className="flex min-h-[68px] items-center justify-center rounded-2xl border border-dashed border-white/10 text-xs text-zinc-500">
             Ad network slot ({slot}) — configure NEXT_PUBLIC_ADSENSE_CLIENT_ID to activate
           </div>
         )}
@@ -88,33 +88,39 @@ export function AdSlot({ slot, ads }: AdSlotProps) {
       aria-label={`Sponsored by ${ad.sponsor_name ?? 'Partner'}`}
       className={
         isSticky
-          ? 'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-950/95'
-          : 'rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3.5 transition-colors hover:bg-emerald-50/70 dark:border-emerald-500/20 dark:bg-emerald-950/20 dark:hover:bg-emerald-950/35'
+          ? 'fixed inset-x-0 bottom-[76px] z-30 mx-auto max-w-2xl px-4'
+          : 'rounded-3xl border border-emerald-500/20 bg-gradient-to-r from-emerald-500/[0.08] to-amber-500/[0.06] p-4 backdrop-blur-md transition hover:border-emerald-500/35'
       }
     >
-      <div className={isSticky ? 'mx-auto flex max-w-3xl items-center justify-between gap-3' : 'flex items-center justify-between gap-3'}>
+      <div
+        className={
+          isSticky
+            ? 'flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#12131a]/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-xl'
+            : 'flex items-center justify-between gap-3'
+        }
+      >
         <div className="flex min-w-0 items-center gap-3">
           {ad.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={ad.image_url}
               alt={ad.sponsor_name ?? 'Sponsor'}
-              className="h-11 w-11 shrink-0 rounded-lg object-cover bg-slate-100 dark:bg-slate-800"
+              className="h-11 w-11 shrink-0 rounded-xl bg-white/10 object-cover"
             />
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-300">
                 Sponsored
               </span>
               {ad.sponsor_name && (
-                <span className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span className="truncate text-xs font-medium text-zinc-400">
                   {ad.sponsor_name}
                 </span>
               )}
             </div>
             {ad.headline && (
-              <p className="mt-0.5 truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <p className="mt-0.5 truncate text-sm font-semibold text-white">
                 {ad.headline}
               </p>
             )}
@@ -127,7 +133,7 @@ export function AdSlot({ slot, ads }: AdSlotProps) {
             target="_blank"
             rel="sponsored noopener noreferrer"
             onClick={handleClick}
-            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 shadow-sm transition hover:brightness-110"
           >
             {ad.cta_label || 'Learn More'}
           </a>
@@ -136,7 +142,7 @@ export function AdSlot({ slot, ads }: AdSlotProps) {
               type="button"
               onClick={() => setDismissed(true)}
               aria-label="Dismiss sponsored banner"
-              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+              className="rounded-full p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
             >
               ✕
             </button>

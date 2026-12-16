@@ -2,13 +2,13 @@ import type { StoryClusterItem } from '@/lib/types';
 import { formatRelativeJamaica } from '@/lib/time';
 
 const CATEGORY_STYLE: Record<string, string> = {
-  'Government & Public Programs': 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-  'Crime & Courts': 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200',
-  Politics: 'bg-indigo-100 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200',
-  'Business & Economy': 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-  'Weather & Disaster': 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',
-  Sports: 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200',
-  General: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  'Government & Public Programs': 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30',
+  'Crime & Courts': 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30',
+  Politics: 'bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/30',
+  'Business & Economy': 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30',
+  'Weather & Disaster': 'bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30',
+  Sports: 'bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30',
+  General: 'bg-white/[0.08] text-zinc-300 ring-1 ring-white/10',
 };
 
 const SHORT_OUTLET_NAME: Record<string, string> = {
@@ -20,52 +20,76 @@ const SHORT_OUTLET_NAME: Record<string, string> = {
   'western-mirror': 'Western Mirror',
 };
 
-export function StoryCard({ cluster }: { cluster: StoryClusterItem }) {
+interface StoryCardProps {
+  cluster: StoryClusterItem;
+  saved?: boolean;
+  onToggleSave?: (id: string) => void;
+}
+
+export function StoryCard({ cluster, saved = false, onToggleSave }: StoryCardProps) {
   const badgeStyle = CATEGORY_STYLE[cluster.category] ?? CATEGORY_STYLE.General;
   const timeLabel = formatRelativeJamaica(cluster.last_updated_at);
 
   return (
-    <article className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-slate-700 sm:p-5">
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-        <span className={`rounded-full px-2.5 py-0.5 font-semibold ${badgeStyle}`}>
+    <article className="group relative rounded-3xl border border-white/[0.08] bg-white/[0.035] p-4 backdrop-blur-md transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.055] sm:p-5">
+      <div className="mb-2.5 flex flex-wrap items-center gap-2 text-xs">
+        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeStyle}`}>
           {cluster.category}
         </span>
 
         {cluster.is_gov_program && cluster.category !== 'Government & Public Programs' && (
-          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
-            Gov Program / Notice
+          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
+            Gov Notice
           </span>
         )}
 
         {cluster.parish_region && (
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+          <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300 ring-1 ring-white/10">
             {cluster.parish_region}
           </span>
         )}
 
-        <time
-          dateTime={cluster.last_updated_at}
-          className="ml-auto text-slate-500 dark:text-slate-400"
-          title={new Date(cluster.last_updated_at).toLocaleString('en-JM', { timeZone: 'America/Jamaica' })}
-        >
-          {timeLabel}
-        </time>
+        <div className="ml-auto flex items-center gap-2">
+          <time
+            dateTime={cluster.last_updated_at}
+            className="text-[11px] font-medium text-zinc-400"
+            title={new Date(cluster.last_updated_at).toLocaleString('en-JM', { timeZone: 'America/Jamaica' })}
+          >
+            {timeLabel}
+          </time>
+          {onToggleSave && (
+            <button
+              type="button"
+              onClick={() => onToggleSave(cluster.id)}
+              aria-label={saved ? 'Remove bookmark' : 'Save story'}
+              className={
+                saved
+                  ? 'flex h-7 w-7 items-center justify-center rounded-full bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40 transition'
+                  : 'flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.05] text-zinc-400 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-zinc-200'
+              }
+            >
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
 
-      <h2 className="text-base font-bold leading-snug text-slate-900 dark:text-slate-50 sm:text-lg">
+      <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-white sm:text-lg">
         {cluster.neutral_headline}
       </h2>
 
       {cluster.neutral_summary && (
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <p className="mt-2 text-sm leading-relaxed text-zinc-400">
           {cluster.neutral_summary}
         </p>
       )}
 
       {cluster.articles.length > 0 && (
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
-            Read from {cluster.articles.length === 1 ? 'source' : `${cluster.articles.length} sources`}:
+        <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
+          <span className="mr-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            {cluster.articles.length === 1 ? 'Source' : `${cluster.articles.length} Sources`}
           </span>
           {cluster.articles.map((article) => {
             const slug = article.source?.slug ?? '';
@@ -80,8 +104,8 @@ export function StoryCard({ cluster }: { cluster: StoryClusterItem }) {
                 title={article.title}
                 className={
                   isGov
-                    ? 'inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200 dark:hover:bg-emerald-900/60'
-                    : 'inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-emerald-600 hover:bg-emerald-50/50 hover:text-emerald-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-300'
+                    ? 'inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/30 transition hover:bg-emerald-500/25'
+                    : 'inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/[0.12] hover:text-white'
                 }
               >
                 <span>{label}</span>
