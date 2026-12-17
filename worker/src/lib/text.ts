@@ -49,12 +49,23 @@ const DATE_ONLY_TITLE =
   /^(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday),?\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+\d{1,2},?\s+\d{4}$|^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/i;
 const PAGE_TWO_TITLE = /^page\s+(?:2|two)\b/i;
 const GENERIC_NON_NEWS_TITLE = /\b(?:super\s*lotto|lotto\s*results?|cash\s*pot|pick\s*[234]|lucky\s*5)\b/i;
+const WP_DEFAULT_TITLE = /^(?:hello\s+world!?|sample\s+page|test(?:\s+post)?)$/i;
+const WP_DEFAULT_SNIPPET = /welcome to wordpress\.\s*this is your first post/i;
 
-/** Returns true for date-only headlines, Page 2 headers, or non-news lotto draws. */
-export function isJunkHeadline(title: string): boolean {
+/** Returns true for date-only headlines, Page 2 headers, WP defaults, or non-news lotto draws. */
+export function isJunkHeadline(title: string, snippet?: string | null): boolean {
   const t = title.trim();
   if (!t) return true;
-  return DATE_ONLY_TITLE.test(t) || PAGE_TWO_TITLE.test(t) || GENERIC_NON_NEWS_TITLE.test(t);
+  if (
+    DATE_ONLY_TITLE.test(t) ||
+    PAGE_TWO_TITLE.test(t) ||
+    GENERIC_NON_NEWS_TITLE.test(t) ||
+    WP_DEFAULT_TITLE.test(t)
+  ) {
+    return true;
+  }
+  if (snippet && WP_DEFAULT_SNIPPET.test(snippet)) return true;
+  return false;
 }
 
 const PROMO_VIDEO_RE =

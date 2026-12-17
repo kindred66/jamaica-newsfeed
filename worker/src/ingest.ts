@@ -72,9 +72,13 @@ export async function normalizeItems(
     seen.add(urlHash);
 
     const title = cleanTitle(item.title);
-    if (title.length < 8 || isJunkHeadline(title)) continue;
     const snippet = cleanSnippet(item.snippet);
+    if (title.length < 8 || isJunkHeadline(title, snippet)) continue;
     if (videoOnly && isPromotionalVideo(title, snippet)) continue;
+
+    const publishedAt = normalizeToJamaica(item.publishedRaw, now);
+    const maxAgeDays = source.is_official_gov ? 90 : 30;
+    if (now.getTime() - new Date(publishedAt).getTime() > maxAgeDays * 86_400_000) continue;
 
     const cls = classifyArticle({
       title,
@@ -96,7 +100,7 @@ export async function normalizeItems(
       imageUrl,
       videoUrl,
       isVideoOnlySource: videoOnly,
-      publishedAt: normalizeToJamaica(item.publishedRaw, now),
+      publishedAt,
       category: cls.category,
       parish: cls.parish,
       isGovProgram: cls.isGovProgram,

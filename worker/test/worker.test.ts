@@ -5,6 +5,7 @@ import { classifyArticle, detectParish } from '../src/lib/classify';
 import { fingerprint, similarity, TEXT_MATCH_THRESHOLD } from '../src/lib/similarity';
 import { neutralHeadlineFor, neutralizeHeadline } from '../src/lib/neutral';
 import { parseFeed } from '../src/fetchers/rss';
+import { normalizeItems } from '../src/ingest';
 import { assignCandidates, pickClusterImage, toWorkingClusters } from '../src/cluster';
 import { normalizeImageUrl } from '../src/lib/image';
 import { isJunkHeadline, isPromotionalVideo } from '../src/lib/text';
@@ -211,5 +212,23 @@ describe('RSS parser', () => {
     expect(clusters).toHaveLength(1);
     expect(clusters[0]?.hasVideo).toBe(true);
     expect(clusters[0]?.imageUrl).toBe('https://jis.gov.jm/photo.jpg');
+  });
+
+  it('skips WordPress default posts and enforces 30d/90d max ingestion age', async () => {
+    expect(isJunkHeadline('Hello world!')).toBe(true);
+    expect(isJunkHeadline('Sample Page')).toBe(true);
+    expect(isJunkHeadline('Welcome post', 'Welcome to WordPress. This is your first post. Edit or delete it.')).toBe(true);
+
+    const now = new Date('2026-12-16T23:00:00Z');
+    const items = [
+      { title: 'Recent news story today', url: 'https://example.com/1', snippet: null, publishedRaw: '2026-12-10T12:00:00Z', feedCategories: [] },
+      { title: 'Old 45-day general news', url: 'https://example.com/2', snippet: null, publishedRaw: '2026-11-01T12:00:00Z', feedCategories: [] },
+      { title: 'Old 120-day gov notice', url: 'https://jis.gov.jm/3', snippet: null, publishedRaw: '2026-08-15T12:00:00Z', feedCategories: [] },
+    ];
+    const gen = await normalizeItems({ id: '1', slug: 'observer', feed_url: 'https://example.com', is_official_gov: false }, items, 10, now);
+    expect(gen.map((c) => c.title)).toEqual(['Recent news story today']);
+
+    const gov = await normalizeItems({ id: '2', slug: 'jis', feed_url: 'https://jis.gov.jm', is_official_gov: true }, items, 10, now);
+    expect(gov.map((c) => c.title)).toEqual(['Recent news story today', 'Old 45-day general news']);
   });
 });
