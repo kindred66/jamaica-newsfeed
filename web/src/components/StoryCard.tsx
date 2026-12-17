@@ -18,10 +18,16 @@ const CATEGORY_STYLE: Record<string, string> = {
 
 const SHORT_OUTLET_NAME: Record<string, string> = {
   jis: 'JIS',
+  'jis-yt': 'JIS Video',
   nationwide: 'Nationwide 90FM',
+  'nationwide-yt': 'Nationwide Video',
   cvm: 'CVM TV',
+  'cvm-yt': 'CVM Video',
   tvj: 'TVJ',
+  'tvj-yt': 'TVJ Video',
   observer: 'Observer',
+  'observer-yt': 'Observer Video',
+  'gleaner-yt': 'Gleaner Video',
   'western-mirror': 'Western Mirror',
 };
 

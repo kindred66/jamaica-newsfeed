@@ -10,6 +10,7 @@ import {
   findExistingHashes,
   getActiveSources,
   getArticlesMissingImages,
+  getRecentArticlesMissingVideo,
   getRecentClusters,
   getSourceStatusReport,
   insertArticles,
@@ -17,6 +18,7 @@ import {
   persistClusters,
   recordSyncRuns,
   runRetentionCleanup,
+  setArticleAndClusterVideo,
   setArticleImage,
   updateSourcePollState,
   type SyncRunInput,
@@ -305,6 +307,31 @@ export default {
             if (og) {
               const clean = canonicalizeUrl(og) ?? og;
               await setArticleImage(db, row.id, clean);
+              updated++;
+            }
+          }),
+        );
+        return Response.json({ checked: missing.length, updated });
+      } catch (err) {
+        return Response.json({ error: (err as Error).message }, { status: 500 });
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/backfill-videos') {
+      if (env.ADMIN_TOKEN && request.headers.get('Authorization') !== `Bearer ${env.ADMIN_TOKEN}`) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      try {
+        const db = createSupabaseAdmin(env);
+        const offset = Math.max(0, Number(url.searchParams.get('offset') ?? '0') || 0);
+        const sinceIso = new Date(Date.now() - 14 * 86_400_000).toISOString();
+        const missing = await getRecentArticlesMissingVideo(db, sinceIso, 15, offset);
+        let updated = 0;
+        await Promise.all(
+          missing.map(async (row) => {
+            const media = await fetchArticleMedia(row.canonical_url);
+            if (media.videoUrl) {
+              await setArticleAndClusterVideo(db, row.id, row.cluster_id, media.videoUrl);
               updated++;
             }
           }),

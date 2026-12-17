@@ -7,10 +7,16 @@ import { ArticleThumbnail } from './ArticleThumbnail';
 
 const SHORT_OUTLET: Record<string, string> = {
   jis: 'JIS',
+  'jis-yt': 'JIS Video',
   nationwide: 'Nationwide',
+  'nationwide-yt': 'Nationwide Video',
   cvm: 'CVM TV',
+  'cvm-yt': 'CVM Video',
   tvj: 'TVJ',
+  'tvj-yt': 'TVJ Video',
   observer: 'Observer',
+  'observer-yt': 'Observer Video',
+  'gleaner-yt': 'Gleaner Video',
   'western-mirror': 'Western Mirror',
 };
 

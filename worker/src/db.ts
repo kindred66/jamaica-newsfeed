@@ -192,6 +192,38 @@ export async function setArticleImage(db: SupabaseClient, id: string, imageUrl: 
   await db.from('articles').update({ image_url: imageUrl }).eq('id', id);
 }
 
+export async function getRecentArticlesMissingVideo(
+  db: SupabaseClient,
+  sinceIso: string,
+  limit = 15,
+  offset = 0,
+): Promise<Array<{ id: string; cluster_id: string | null; canonical_url: string }>> {
+  const { data, error } = await db
+    .from('articles')
+    .select('id, cluster_id, canonical_url')
+    .is('video_url', null)
+    .gte('published_at', sinceIso)
+    .order('published_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+  if (error) throw new Error(`Failed to load articles missing video: ${error.message}`);
+  return (data ?? []) as Array<{ id: string; cluster_id: string | null; canonical_url: string }>;
+}
+
+export async function setArticleAndClusterVideo(
+  db: SupabaseClient,
+  articleId: string,
+  clusterId: string | null,
+  videoUrl: string,
+): Promise<void> {
+  await db.from('articles').update({ video_url: videoUrl }).eq('id', articleId);
+  if (clusterId) {
+    await db
+      .from('story_clusters')
+      .update({ video_url: videoUrl, has_video: true })
+      .eq('id', clusterId);
+  }
+}
+
 export interface SyncRunInput {
   source_id: string;
   status: 'ok' | 'not_modified' | 'error';
