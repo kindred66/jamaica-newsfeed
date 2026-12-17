@@ -310,7 +310,7 @@ export default {
 
         await Promise.all(
           missing.map(async (row) => {
-            const media = await fetchArticleMedia(row.canonical_url);
+            const media = await fetchArticleMedia(row.canonical_url, 8_000);
             if (media.imageUrl) {
               await setArticleImage(db, row.id, media.imageUrl, row.cluster_id);
               updated++;
@@ -338,7 +338,7 @@ export default {
         let updated = 0;
         await Promise.all(
           missing.map(async (row) => {
-            const media = await fetchArticleMedia(row.canonical_url);
+            const media = await fetchArticleMedia(row.canonical_url, 8_000);
             if (media.videoUrl) {
               await setArticleAndClusterVideo(db, row.id, row.cluster_id, media.videoUrl);
               updated++;

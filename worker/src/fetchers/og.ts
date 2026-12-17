@@ -27,6 +27,14 @@ function pickLargestFromSrcset(srcset: string | null): string | null {
 }
 
 function extractImgCandidate(el: Element): string | null {
+  const wAttr = Number(el.getAttribute('width') ?? '0');
+  const hAttr = Number(el.getAttribute('height') ?? '0');
+  if ((wAttr > 0 && wAttr < 250) || (hAttr > 0 && hAttr < 250)) return null;
+
+  const style = el.getAttribute('style') ?? '';
+  const smushW = style.match(/--smush-placeholder-width:\s*(\d+)px/i);
+  if (smushW && Number(smushW[1]) > 0 && Number(smushW[1]) < 250) return null;
+
   return (
     pickLargestFromSrcset(el.getAttribute('data-srcset') || el.getAttribute('srcset')) ||
     el.getAttribute('data-original') ||
@@ -117,7 +125,6 @@ export async function fetchArticleMedia(
     let twitterImage: string | null = null;
     let featuredImg: string | null = null;
     let articleImg: string | null = null;
-    let uploadImg: string | null = null;
 
     let ogVideo: string | null = null;
     let ogVideoUrl: string | null = null;
@@ -165,25 +172,18 @@ export async function fetchArticleMedia(
           if (ldBuf !== null && ldBuf.length < 50_000) ldBuf += chunk.text;
         },
       })
-      .on('img.wp-post-image, .featured-image img', {
+      .on('img.wp-post-image, .featured-image img, figure img, .news-detail img', {
         element(el) {
           if (featuredImg) return;
           const s = extractImgCandidate(el);
           if (s) featuredImg = s;
         },
       })
-      .on('article img, main img, .entry-content img, .post-content img', {
+      .on('article img, main img, .entry-content img, .post-content img, .content img', {
         element(el) {
           if (articleImg) return;
           const s = extractImgCandidate(el);
           if (s) articleImg = s;
-        },
-      })
-      .on('img', {
-        element(el) {
-          if (uploadImg) return;
-          const s = extractImgCandidate(el);
-          if (s && /\/wp-content\/uploads\//i.test(s)) uploadImg = s;
         },
       });
 
@@ -196,8 +196,7 @@ export async function fetchArticleMedia(
       normalizeImageUrl(twitterImage, base) ??
       extractJsonLdImageUrl(jsonLdBlocks, base) ??
       normalizeImageUrl(featuredImg, base) ??
-      normalizeImageUrl(articleImg, base) ??
-      normalizeImageUrl(uploadImg, base);
+      normalizeImageUrl(articleImg, base);
 
     const videoUrl =
       normalizeVideoUrl(iframeVideo, base) ??

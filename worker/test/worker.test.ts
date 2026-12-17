@@ -124,6 +124,8 @@ describe('RSS parser', () => {
     expect(items[0]?.imageUrl).toBe('https://example.com/large.jpg');
     expect(items[1]?.imageUrl).toBe('https://example.com/uploads/photo.jpg');
     expect(normalizeImageUrl('/img/avatar.png', 'https://example.com')).toBeNull();
+    expect(normalizeImageUrl('/wp-content/uploads/facebook.png', 'https://example.com')).toBeNull();
+    expect(normalizeImageUrl('/wp-content/uploads/photo-150x150.jpg', 'https://example.com')).toBeNull();
     expect(normalizeImageUrl('//cdn.example.com/pic.jpg', 'https://example.com')).toBe('https://cdn.example.com/pic.jpg');
   });
 
