@@ -6,6 +6,36 @@ const BROWSER_UA =
 const VIDEO_IFRAME_RE =
   /(?:youtube\.com\/embed|youtube-nocookie\.com\/embed|youtu\.be|player\.vimeo\.com|vimeo\.com\/video|facebook\.com\/plugins\/video)/i;
 
+function pickLargestFromSrcset(srcset: string | null): string | null {
+  if (!srcset) return null;
+  let bestUrl: string | null = null;
+  let bestScore = -1;
+  for (const part of srcset.split(',')) {
+    const tokens = part.trim().split(/\s+/);
+    const url = tokens[0];
+    if (!url) continue;
+    const descriptor = tokens[1] ?? '';
+    const wMatch = descriptor.match(/^(\d+)w$/i);
+    const xMatch = descriptor.match(/^(\d+(?:\.\d+)?)x$/i);
+    const score = wMatch ? Number(wMatch[1]) : xMatch ? Number(xMatch[1]) * 1000 : 1;
+    if (score > bestScore) {
+      bestScore = score;
+      bestUrl = url;
+    }
+  }
+  return bestUrl;
+}
+
+function extractImgCandidate(el: Element): string | null {
+  return (
+    pickLargestFromSrcset(el.getAttribute('data-srcset') || el.getAttribute('srcset')) ||
+    el.getAttribute('data-original') ||
+    el.getAttribute('data-lazy-src') ||
+    el.getAttribute('data-src') ||
+    el.getAttribute('src')
+  );
+}
+
 function extractJsonLdImageUrl(blocks: string[], baseUrl: string): string | null {
   const visit = (node: unknown): string | null => {
     if (!node) return null;
@@ -49,16 +79,23 @@ function extractJsonLdImageUrl(blocks: string[], baseUrl: string): string | null
 export interface ArticleMedia {
   imageUrl: string | null;
   videoUrl: string | null;
+  status?: number;
+  reason?: string;
 }
 
 /**
- * Fallback HTML fetch (Step 5): fetches canonical_url with a browser-like User-Agent
- * and extracts og:image / twitter:image / JSON-LD image / in-body img, PLUS
- * og:video / og:video:url / twitter:player / embedded YouTube, Vimeo, or Facebook iframes.
+ * Fallback HTML fetch: fetches canonical_url with a full browser User-Agent (6s timeout)
+ * and extracts images in priority order:
+ * 1. og:image / og:image:secure_url / twitter:image
+ * 2. JSON-LD "image"
+ * 3. img.wp-post-image / .featured-image img
+ * 4. <article> / .entry-content / .post-content / <main> img
+ * 5. /wp-content/uploads/ img
+ * Checks data-src, data-lazy-src, data-original, srcset, and src.
  */
 export async function fetchArticleMedia(
   articleUrl: string,
-  timeoutMs = 4_000,
+  timeoutMs = 6_000,
 ): Promise<ArticleMedia> {
   try {
     const res = await fetch(articleUrl, {
@@ -69,15 +106,16 @@ export async function fetchArticleMedia(
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) return { imageUrl: null, videoUrl: null };
+    if (!res.ok) return { imageUrl: null, videoUrl: null, status: res.status, reason: `HTTP ${res.status}` };
     const ct = res.headers.get('Content-Type') ?? '';
     if (!ct.includes('text/html') && !ct.includes('application/xhtml')) {
-      return { imageUrl: null, videoUrl: null };
+      return { imageUrl: null, videoUrl: null, status: res.status, reason: `Non-HTML (${ct || 'unknown'})` };
     }
 
     let ogImage: string | null = null;
     let ogSecureImage: string | null = null;
     let twitterImage: string | null = null;
+    let featuredImg: string | null = null;
     let articleImg: string | null = null;
     let uploadImg: string | null = null;
 
@@ -88,9 +126,6 @@ export async function fetchArticleMedia(
 
     const jsonLdBlocks: string[] = [];
     let ldBuf: string | null = null;
-
-    const pickSrc = (el: Element): string | null =>
-      el.getAttribute('data-lazy-src') || el.getAttribute('data-src') || el.getAttribute('src');
 
     const rewriter = new HTMLRewriter()
       .on('meta', {
@@ -130,17 +165,24 @@ export async function fetchArticleMedia(
           if (ldBuf !== null && ldBuf.length < 50_000) ldBuf += chunk.text;
         },
       })
+      .on('img.wp-post-image, .featured-image img', {
+        element(el) {
+          if (featuredImg) return;
+          const s = extractImgCandidate(el);
+          if (s) featuredImg = s;
+        },
+      })
       .on('article img, main img, .entry-content img, .post-content img', {
         element(el) {
           if (articleImg) return;
-          const s = pickSrc(el);
+          const s = extractImgCandidate(el);
           if (s) articleImg = s;
         },
       })
       .on('img', {
         element(el) {
           if (uploadImg) return;
-          const s = pickSrc(el);
+          const s = extractImgCandidate(el);
           if (s && /\/wp-content\/uploads\//i.test(s)) uploadImg = s;
         },
       });
@@ -153,6 +195,7 @@ export async function fetchArticleMedia(
       normalizeImageUrl(ogSecureImage, base) ??
       normalizeImageUrl(twitterImage, base) ??
       extractJsonLdImageUrl(jsonLdBlocks, base) ??
+      normalizeImageUrl(featuredImg, base) ??
       normalizeImageUrl(articleImg, base) ??
       normalizeImageUrl(uploadImg, base);
 
@@ -162,13 +205,22 @@ export async function fetchArticleMedia(
       normalizeVideoUrl(ogVideoUrl, base) ??
       normalizeVideoUrl(twitterPlayer, base);
 
-    return { imageUrl, videoUrl };
-  } catch {
-    return { imageUrl: null, videoUrl: null };
+    return {
+      imageUrl,
+      videoUrl,
+      status: res.status,
+      reason: imageUrl ? undefined : 'No matching image found in HTML',
+    };
+  } catch (err) {
+    return {
+      imageUrl: null,
+      videoUrl: null,
+      reason: (err as Error).message || 'Fetch error',
+    };
   }
 }
 
-export async function fetchOgImage(articleUrl: string, timeoutMs = 4_000): Promise<string | null> {
+export async function fetchOgImage(articleUrl: string, timeoutMs = 6_000): Promise<string | null> {
   const { imageUrl } = await fetchArticleMedia(articleUrl, timeoutMs);
   return imageUrl;
 }

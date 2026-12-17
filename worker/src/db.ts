@@ -179,19 +179,42 @@ export async function getArticlesMissingImages(
   db: SupabaseClient,
   limit = 15,
   offset = 0,
-): Promise<Array<{ id: string; canonical_url: string }>> {
-  const { data, error } = await db
+  slugs?: string[],
+): Promise<Array<{ id: string; cluster_id: string | null; canonical_url: string }>> {
+  let sourceIds: string[] | null = null;
+  if (slugs && slugs.length > 0) {
+    const { data: srcs } = await db.from('sources').select('id').in('slug', slugs);
+    sourceIds = (srcs ?? []).map((s) => s.id as string);
+    if (sourceIds.length === 0) return [];
+  }
+
+  let q = db
     .from('articles')
-    .select('id, canonical_url')
+    .select('id, cluster_id, canonical_url')
     .is('image_url', null)
     .order('published_at', { ascending: false })
     .range(offset, offset + limit - 1);
+
+  if (sourceIds) q = q.in('source_id', sourceIds);
+  const { data, error } = await q;
   if (error) throw new Error(`Failed to load articles missing images: ${error.message}`);
-  return (data ?? []) as Array<{ id: string; canonical_url: string }>;
+  return (data ?? []) as Array<{ id: string; cluster_id: string | null; canonical_url: string }>;
 }
 
-export async function setArticleImage(db: SupabaseClient, id: string, imageUrl: string): Promise<void> {
+export async function setArticleImage(
+  db: SupabaseClient,
+  id: string,
+  imageUrl: string,
+  clusterId?: string | null,
+): Promise<void> {
   await db.from('articles').update({ image_url: imageUrl }).eq('id', id);
+  if (clusterId) {
+    await db
+      .from('story_clusters')
+      .update({ image_url: imageUrl })
+      .eq('id', clusterId)
+      .is('image_url', null);
+  }
 }
 
 export async function getRecentArticlesMissingVideo(
