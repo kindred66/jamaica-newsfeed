@@ -30,12 +30,13 @@ export function stripHtml(input: string): string {
 const GENERIC_DATELINE = /^\s*KINGSTON,\s*Jamaica\s*[\u2014\u2013-]+\s*/i;
 const WP_BOILERPLATE = /\s*The post .{1,300}? appeared first on .{1,120}?\.?\s*$/i;
 const FILENAME_SUMMARY_RE =
-  /(?:^|\s)(?:PR_[A-Za-z0-9_-]+|[A-Za-z0-9_-]+_Updated(?:_[A-Za-z0-9-]+)?|[A-Za-z0-9_.-]+\.pdf)(?:\s|$)/i;
+  /(?:^|\s)(?:PR_\s*[A-Za-z0-9_-]*|[A-Za-z0-9_-]+_Updated(?:_[A-Za-z0-9-]+)?|[A-Za-z0-9_.-]+\.pdf)(?:\s|$)/i;
+const YT_BOILERPLATE_RE = /^this is the official youtube channel\b/i;
 
 export function isFilenameSummary(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
-  if (FILENAME_SUMMARY_RE.test(t)) return true;
+  if (FILENAME_SUMMARY_RE.test(t) || YT_BOILERPLATE_RE.test(t)) return true;
   if (!/\s/.test(t) && /_/.test(t) && t.length >= 6) return true;
   return false;
 }

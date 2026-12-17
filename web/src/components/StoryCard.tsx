@@ -89,7 +89,9 @@ export function StoryCard({
   const coverage = getCoverageBadge(cluster, totalSources);
   const cleanSummary =
     cluster.neutral_summary &&
-    !/(?:PR_[A-Za-z0-9_-]+|[A-Za-z0-9_-]+_Updated\b|\.pdf(?:\b|$))/i.test(cluster.neutral_summary)
+    !/(?:PR_\s*[A-Za-z0-9_-]*|[A-Za-z0-9_-]+_Updated\b|\.pdf(?:\b|$)|^this is the official youtube channel\b)/i.test(
+      cluster.neutral_summary,
+    )
       ? cluster.neutral_summary
       : null;
 
