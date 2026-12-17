@@ -56,3 +56,11 @@ export function isJunkHeadline(title: string): boolean {
   if (!t) return true;
   return DATE_ONLY_TITLE.test(t) || PAGE_TWO_TITLE.test(t) || GENERIC_NON_NEWS_TITLE.test(t);
 }
+
+const PROMO_VIDEO_RE =
+  /\b(?:promo|sponsored|ad|commercial|furniture|sale|giveaway|contest|discount|shop now|call now|visit us|pt\.?\s*[12]|full show|the week that was)\b/i;
+
+/** Returns true for promotional/ad/talk-show video uploads that should never enter the feed. */
+export function isPromotionalVideo(title: string, snippet: string | null): boolean {
+  return PROMO_VIDEO_RE.test(title) || (snippet ? PROMO_VIDEO_RE.test(snippet) : false);
+}

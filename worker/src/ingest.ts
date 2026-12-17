@@ -6,7 +6,7 @@ import { scrapeHtml } from './fetchers/html';
 import { canonicalizeUrl, hashUrl } from './lib/url';
 import { normalizeImageUrl, normalizeVideoUrl } from './lib/image';
 import { normalizeToJamaica } from './lib/time';
-import { cleanSnippet, cleanTitle, isJunkHeadline } from './lib/text';
+import { cleanSnippet, cleanTitle, isJunkHeadline, isPromotionalVideo } from './lib/text';
 import { classifyArticle } from './lib/classify';
 
 /** Fetch a source using conditional HTTP and return raw items (with RSS/HTML fallback for gov sites). */
@@ -49,15 +49,21 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
   }
 }
 
+export function isVideoOnlySource(source: Pick<SourceRow, 'slug' | 'feed_url'>): boolean {
+  return source.slug.endsWith('-yt') || source.feed_url.includes('youtube.com/feeds/videos.xml');
+}
+
 /** Normalize raw items into candidates (canonical URL, hash, Jamaica timestamp, classification). */
 export async function normalizeItems(
-  source: Pick<SourceRow, 'id' | 'slug' | 'is_official_gov'>,
+  source: Pick<SourceRow, 'id' | 'slug' | 'feed_url' | 'is_official_gov'>,
   items: RawItem[],
   maxItems: number,
   now: Date = new Date(),
 ): Promise<Candidate[]> {
   const out: Candidate[] = [];
   const seen = new Set<string>();
+  const videoOnly = isVideoOnlySource(source);
+
   for (const item of items.slice(0, maxItems)) {
     const canonicalUrl = canonicalizeUrl(item.url);
     if (!canonicalUrl) continue;
@@ -68,6 +74,8 @@ export async function normalizeItems(
     const title = cleanTitle(item.title);
     if (title.length < 8 || isJunkHeadline(title)) continue;
     const snippet = cleanSnippet(item.snippet);
+    if (videoOnly && isPromotionalVideo(title, snippet)) continue;
+
     const cls = classifyArticle({
       title,
       snippet,
@@ -87,6 +95,7 @@ export async function normalizeItems(
       snippet,
       imageUrl,
       videoUrl,
+      isVideoOnlySource: videoOnly,
       publishedAt: normalizeToJamaica(item.publishedRaw, now),
       category: cls.category,
       parish: cls.parish,

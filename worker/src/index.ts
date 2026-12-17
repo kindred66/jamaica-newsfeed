@@ -163,13 +163,15 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
       });
     }
 
-    const recentRows = await getRecentClusters(db, sinceIso);
+    const clusterSinceIso = new Date(now.getTime() - Math.max(windowHours, 72) * 3_600_000).toISOString();
+    const recentRows = await getRecentClusters(db, clusterSinceIso);
     const clusters = toWorkingClusters(recentRows);
     const embeddingMatches = vectors
-      ? await matchClustersByEmbedding(db, vectors, sinceIso)
+      ? await matchClustersByEmbedding(db, vectors, clusterSinceIso)
       : undefined;
 
     const assignment = assignCandidates(clusters, freshCandidates, { embeddingMatches, now });
+    const assignedCandidates = freshCandidates.filter((c) => assignment.has(c.urlHash));
 
     // Optional neutral rewrite via Gemini for touched multi-source clusters.
     if (env.GEMINI_API_KEY && maxRewrites > 0) {
@@ -190,11 +192,11 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
     updatedClusters = clusters.filter((c) => !c.isNew && c.touched).length;
 
     await persistClusters(db, clusters, nowIso);
-    totalInserted = await insertArticles(db, freshCandidates, assignment);
+    totalInserted = await insertArticles(db, assignedCandidates, assignment);
 
     // Count per-source insertions for sync_runs.
     const insertedPerSource = new Map<string, number>();
-    for (const c of freshCandidates) {
+    for (const c of assignedCandidates) {
       insertedPerSource.set(c.sourceId, (insertedPerSource.get(c.sourceId) ?? 0) + 1);
     }
     for (const s of states) {

@@ -19,6 +19,7 @@ export interface Member {
   parish?: string | null;
   imageUrl?: string | null;
   videoUrl?: string | null;
+  isVideoOnlySource?: boolean;
   embedding?: number[];
 }
 
@@ -130,7 +131,15 @@ export function assignCandidates(
   const byId = new Map(clusters.map((c) => [c.id, c]));
   const assignment = new Map<string, string>();
 
-  const order = candidates.map((c, i) => ({ c, i })).sort((a, b) => a.c.publishedAt.localeCompare(b.c.publishedAt));
+  // Process non-video news/gov candidates first, then video-only candidates.
+  const order = candidates
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => {
+      const va = a.c.isVideoOnlySource ? 1 : 0;
+      const vb = b.c.isVideoOnlySource ? 1 : 0;
+      if (va !== vb) return va - vb;
+      return a.c.publishedAt.localeCompare(b.c.publishedAt);
+    });
 
   for (const { c, i } of order) {
     const fp = fingerprint(neutralizeHeadline(c.title));
@@ -142,6 +151,11 @@ export function assignCandidates(
     }
     if (!target && c.embedding) target = bestEmbeddingMatchAmongNew(c.embedding, clusters);
 
+    // Video-only RSS items NEVER create standalone clusters; skip if no written article/cluster matches.
+    if (c.isVideoOnlySource && !target) {
+      continue;
+    }
+
     const member: Member = {
       title: c.title,
       sourceId: c.sourceId,
@@ -151,6 +165,7 @@ export function assignCandidates(
       parish: c.parish,
       imageUrl: c.imageUrl,
       videoUrl: c.videoUrl,
+      isVideoOnlySource: c.isVideoOnlySource,
       embedding: c.embedding,
     };
 
@@ -207,11 +222,14 @@ function majorityCategory(cluster: WorkingCluster): string {
 
 /** Recompute neutral headline/summary, category, parish, gov flag and distinct source count. */
 export function recomputeCluster(cluster: WorkingCluster): void {
-  const titles = cluster.members.map((m) => m.title);
+  // Keep written news/gov article headlines as the primary cluster headline when available.
+  const writtenMembers = cluster.members.filter((m) => !m.isVideoOnlySource);
+  const headlinePool = writtenMembers.length > 0 ? writtenMembers : cluster.members;
+  const titles = headlinePool.map((m) => m.title);
   if (titles.length > 0) {
     cluster.headline = neutralHeadlineFor(titles);
-    const rep = cluster.members[pickRepresentativeIndex(titles)];
-    const withSnippet = rep?.snippet ? rep : cluster.members.find((m) => m.snippet);
+    const rep = headlinePool[pickRepresentativeIndex(titles)];
+    const withSnippet = rep?.snippet ? rep : headlinePool.find((m) => m.snippet);
     cluster.summary = neutralSummaryFrom(withSnippet?.snippet ?? null) ?? cluster.summary;
   }
   cluster.category = majorityCategory(cluster) as Category;

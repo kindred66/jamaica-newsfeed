@@ -7,7 +7,7 @@ import { neutralHeadlineFor, neutralizeHeadline } from '../src/lib/neutral';
 import { parseFeed } from '../src/fetchers/rss';
 import { assignCandidates, pickClusterImage, toWorkingClusters } from '../src/cluster';
 import { normalizeImageUrl } from '../src/lib/image';
-import { isJunkHeadline } from '../src/lib/text';
+import { isJunkHeadline, isPromotionalVideo } from '../src/lib/text';
 
 describe('url canonicalization & hashing', () => {
   it('strips tracking parameters and normalizes protocol/trailing slash in hash', async () => {
@@ -149,5 +149,67 @@ describe('RSS parser', () => {
       { title: 'Observer Article', sourceId: 'obs', category: 'General', snippet: null, imageUrl: 'https://observer.com/photo.jpg', videoUrl: null },
     ]);
     expect(img).toBe('https://observer.com/photo.jpg');
+  });
+
+  it('skips promotional videos and unmatched video-only items while attaching matching videos', () => {
+    expect(isPromotionalVideo('Hermanos Vazquez Furniture Sale - Commercial', null)).toBe(true);
+    expect(isPromotionalVideo('Nationwide the week that was pt.1', null)).toBe(true);
+    expect(isPromotionalVideo('Prime Minister addresses NHT housing expansion', null)).toBe(false);
+
+    const clusters = toWorkingClusters([]);
+    const map = assignCandidates(clusters, [
+      {
+        sourceId: 'src-jis',
+        sourceSlug: 'jis',
+        title: 'Prime Minister addresses NHT housing expansion in St James',
+        canonicalUrl: 'https://jis.gov.jm/nht-st-james',
+        urlHash: 'art-1',
+        snippet: 'Housing expansion announced.',
+        imageUrl: 'https://jis.gov.jm/photo.jpg',
+        videoUrl: null,
+        isVideoOnlySource: false,
+        publishedAt: '2026-12-16T18:00:00-05:00',
+        category: 'Government & Public Programs',
+        parish: 'St. James',
+        isGovProgram: true,
+      },
+      {
+        sourceId: 'src-yt',
+        sourceSlug: 'jis-yt',
+        title: 'Prime Minister addresses NHT housing expansion in St James',
+        canonicalUrl: 'https://www.youtube.com/watch?v=abc12345',
+        urlHash: 'vid-match',
+        snippet: null,
+        imageUrl: 'https://i.ytimg.com/vi/abc12345/hqdefault.jpg',
+        videoUrl: 'https://www.youtube.com/watch?v=abc12345',
+        isVideoOnlySource: true,
+        publishedAt: '2026-12-16T18:30:00-05:00',
+        category: 'General',
+        parish: null,
+        isGovProgram: false,
+      },
+      {
+        sourceId: 'src-yt',
+        sourceSlug: 'tvj-yt',
+        title: 'Random unrelated show upload',
+        canonicalUrl: 'https://www.youtube.com/watch?v=zzz99999',
+        urlHash: 'vid-unmatched',
+        snippet: null,
+        imageUrl: 'https://i.ytimg.com/vi/zzz99999/hqdefault.jpg',
+        videoUrl: 'https://www.youtube.com/watch?v=zzz99999',
+        isVideoOnlySource: true,
+        publishedAt: '2026-12-16T19:00:00-05:00',
+        category: 'General',
+        parish: null,
+        isGovProgram: false,
+      },
+    ]);
+
+    expect(map.has('art-1')).toBe(true);
+    expect(map.get('vid-match')).toBe(map.get('art-1'));
+    expect(map.has('vid-unmatched')).toBe(false);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0]?.hasVideo).toBe(true);
+    expect(clusters[0]?.imageUrl).toBe('https://jis.gov.jm/photo.jpg');
   });
 });

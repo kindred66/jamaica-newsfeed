@@ -65,6 +65,7 @@ export interface Candidate {
   snippet: string | null;
   imageUrl: string | null;
   videoUrl: string | null;
+  isVideoOnlySource?: boolean;
   publishedAt: string; // ISO-8601 with -05:00 offset (America/Jamaica)
   category: Category;
   parish: string | null;
