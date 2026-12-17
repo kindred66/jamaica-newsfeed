@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   FEED_CATEGORIES,
   type AdPlacement,
@@ -421,7 +422,16 @@ export function NewsFeedClient({
         )}
 
         {/* Minimal Footer */}
-        <footer className="pt-4 text-center text-xs text-zinc-500">
+        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-4 text-center text-xs text-zinc-500">
+          <Link
+            href="/feedback"
+            className="font-medium text-[#FED100]/90 underline-offset-4 hover:text-[#FED100] hover:underline"
+          >
+            Beta Feedback
+          </Link>
+          <span aria-hidden="true" className="text-zinc-700">
+            •
+          </span>
           <button
             type="button"
             onClick={() => setFeedbackOpen(true)}
