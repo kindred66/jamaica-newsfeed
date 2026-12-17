@@ -3,9 +3,9 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Ingest every 15 minutes.
+# Ingest every 15 minutes; daily retention cleanup at 03:00 UTC.
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/15 * * * *", "0 3 * * *"]
 
 [observability]
 enabled = true

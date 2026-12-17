@@ -209,3 +209,84 @@ export async function getSourceStatusReport(db: SupabaseClient): Promise<unknown
     last_run: latestBySlug.get(s.slug as string) ?? null,
   }));
 }
+
+export interface CleanupSummary {
+  deletedGeneralArticles: number;
+  deletedGeneralClusters: number;
+  deletedGovArticles: number;
+  deletedGovClusters: number;
+}
+
+/**
+ * Daily data retention cleanup:
+ * - General news (non-gov): delete older than 30 days.
+ * - Official government notices: delete older than 90 days.
+ * Never touches user_feedback or beta_feedback.
+ */
+export async function runRetentionCleanup(
+  db: SupabaseClient,
+  now: Date = new Date(),
+): Promise<CleanupSummary> {
+  const cutoff30 = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  const cutoff90 = new Date(now.getTime() - 90 * 86_400_000).toISOString();
+
+  const { data: sourceRows, error: srcErr } = await db
+    .from('sources')
+    .select('id, is_official_gov');
+  if (srcErr) throw new Error(`Cleanup failed to load sources: ${srcErr.message}`);
+
+  const generalSourceIds = (sourceRows ?? [])
+    .filter((s) => !s.is_official_gov)
+    .map((s) => s.id as string);
+  const govSourceIds = (sourceRows ?? [])
+    .filter((s) => Boolean(s.is_official_gov))
+    .map((s) => s.id as string);
+
+  let deletedGeneralArticles = 0;
+  let deletedGovArticles = 0;
+
+  if (generalSourceIds.length > 0) {
+    const { data, error } = await db
+      .from('articles')
+      .delete()
+      .in('source_id', generalSourceIds)
+      .lt('published_at', cutoff30)
+      .select('id');
+    if (error) throw new Error(`Cleanup general articles failed: ${error.message}`);
+    deletedGeneralArticles = data?.length ?? 0;
+  }
+
+  if (govSourceIds.length > 0) {
+    const { data, error } = await db
+      .from('articles')
+      .delete()
+      .in('source_id', govSourceIds)
+      .lt('published_at', cutoff90)
+      .select('id');
+    if (error) throw new Error(`Cleanup gov articles failed: ${error.message}`);
+    deletedGovArticles = data?.length ?? 0;
+  }
+
+  const { data: delGenClusters, error: genClusterErr } = await db
+    .from('story_clusters')
+    .delete()
+    .eq('is_gov_program', false)
+    .lt('last_updated_at', cutoff30)
+    .select('id');
+  if (genClusterErr) throw new Error(`Cleanup general clusters failed: ${genClusterErr.message}`);
+
+  const { data: delGovClusters, error: govClusterErr } = await db
+    .from('story_clusters')
+    .delete()
+    .eq('is_gov_program', true)
+    .lt('last_updated_at', cutoff90)
+    .select('id');
+  if (govClusterErr) throw new Error(`Cleanup gov clusters failed: ${govClusterErr.message}`);
+
+  return {
+    deletedGeneralArticles,
+    deletedGeneralClusters: delGenClusters?.length ?? 0,
+    deletedGovArticles,
+    deletedGovClusters: delGovClusters?.length ?? 0,
+  };
+}

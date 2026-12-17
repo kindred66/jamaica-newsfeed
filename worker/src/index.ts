@@ -13,6 +13,7 @@ import {
   matchClustersByEmbedding,
   persistClusters,
   recordSyncRuns,
+  runRetentionCleanup,
   updateSourcePollState,
   type SyncRunInput,
 } from './db';
@@ -227,7 +228,16 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
 }
 
 export default {
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (controller.cron === '0 3 * * *') {
+      ctx.waitUntil(
+        runRetentionCleanup(createSupabaseAdmin(env)).then((summary) => {
+          console.log('Retention cleanup summary:', JSON.stringify(summary));
+        }),
+      );
+      return;
+    }
+
     ctx.waitUntil(
       runIngestion(env).then((summary) => {
         console.log('Ingestion summary:', JSON.stringify(summary));
@@ -246,6 +256,18 @@ export default {
         const db = createSupabaseAdmin(env);
         const sources = await getSourceStatusReport(db);
         return Response.json({ count: sources.length, sources });
+      } catch (err) {
+        return Response.json({ error: (err as Error).message }, { status: 500 });
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/cleanup') {
+      if (env.ADMIN_TOKEN && request.headers.get('Authorization') !== `Bearer ${env.ADMIN_TOKEN}`) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      try {
+        const summary = await runRetentionCleanup(createSupabaseAdmin(env));
+        return Response.json(summary);
       } catch (err) {
         return Response.json({ error: (err as Error).message }, { status: 500 });
       }

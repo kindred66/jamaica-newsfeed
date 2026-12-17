@@ -52,6 +52,8 @@ export function NewsFeedClient({
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const [showOlder, setShowOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   // Hydrate saved bookmarks & local preferences, plus pre-warm /api/feed for offline cache.
   useEffect(() => {
@@ -157,10 +159,21 @@ export function NewsFeedClient({
   const filteredClusters = useMemo(() => {
     const q = query.trim().toLowerCase();
     const savedSet = new Set(savedIds);
+    const latestMs =
+      visibleClusters.length > 0
+        ? Math.max(...visibleClusters.map((c) => new Date(c.last_updated_at).getTime() || 0))
+        : 0;
+    const fourteenDayCutoff = latestMs - 14 * 86_400_000;
 
     return visibleClusters.filter((cluster) => {
       if (activeTab === 'gov' && !cluster.is_gov_program) return false;
       if (activeTab === 'saved' && !savedSet.has(cluster.id)) return false;
+
+      // Default display window: last 14 days (search, Saved tab, and "Load older" bypass this).
+      if (!showOlder && !q && activeTab !== 'saved') {
+        const ts = new Date(cluster.last_updated_at).getTime();
+        if (!Number.isNaN(ts) && ts < fourteenDayCutoff) return false;
+      }
 
       if (selectedParish && cluster.parish_region !== selectedParish) return false;
 
@@ -185,7 +198,26 @@ export function NewsFeedClient({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [visibleClusters, activeTab, selectedCategory, selectedParish, query, savedIds]);
+  }, [visibleClusters, activeTab, selectedCategory, selectedParish, query, savedIds, showOlder]);
+
+  const handleLoadOlder = async () => {
+    setLoadingOlder(true);
+    setShowOlder(true);
+    try {
+      const res = await fetch('/api/feed?limit=200');
+      if (res.ok) {
+        const data = (await res.json()) as { clusters?: StoryClusterItem[]; totalSources?: number };
+        if (Array.isArray(data.clusters) && data.clusters.length > 0) {
+          setClusters(data.clusters);
+          if (typeof data.totalSources === 'number') setTotalSources(data.totalSources);
+        }
+      }
+    } catch {
+      // ignore offline error
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   const openParishFeed = (parish: string) => {
     setSelectedParish(parish);
@@ -421,8 +453,22 @@ export function NewsFeedClient({
           </div>
         )}
 
+        {/* Load Older + Minimal Footer */}
+        {!showOlder && !query.trim() && (activeTab === 'all' || activeTab === 'gov') && (
+          <div className="pt-2 text-center">
+            <button
+              type="button"
+              disabled={loadingOlder}
+              onClick={handleLoadOlder}
+              className="rounded-full border border-white/15 bg-white/[0.05] px-5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-[#FED100]/50 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
+            >
+              {loadingOlder ? 'Loading older stories...' : 'Load older stories (beyond 14 days)'}
+            </button>
+          </div>
+        )}
+
         {/* Minimal Footer */}
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-4 text-center text-xs text-zinc-500">
+        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-3 text-center text-xs text-zinc-500">
           <Link
             href="/feedback"
             className="font-medium text-[#FED100]/90 underline-offset-4 hover:text-[#FED100] hover:underline"
