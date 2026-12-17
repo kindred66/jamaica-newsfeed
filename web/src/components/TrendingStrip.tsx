@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { StoryClusterItem } from '@/lib/types';
 import { formatRelativeJamaica } from '@/lib/time';
+import { HorizontalScrollRow } from './HorizontalScrollRow';
 
 const SHORT_OUTLET: Record<string, string> = {
   jis: 'JIS',
@@ -85,11 +86,11 @@ export function TrendingStrip({ clusters }: { clusters: StoryClusterItem[] }) {
         </span>
       </div>
 
-      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 no-scrollbar">
+      <HorizontalScrollRow className="snap-x snap-mandatory gap-3 pb-1" label="Trending Now stories">
         {clusters.map((c) => (
           <TrendingCard key={c.id} cluster={c} />
         ))}
-      </div>
+      </HorizontalScrollRow>
     </section>
   );
 }

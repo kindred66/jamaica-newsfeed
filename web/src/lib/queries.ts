@@ -84,6 +84,19 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
   });
 }
 
+export async function fetchActiveSourceCount(): Promise<number> {
+  const supabase = getPublicSupabase();
+  if (!supabase) return 6;
+
+  const { count, error } = await supabase
+    .from('sources')
+    .select('id', { count: 'exact', head: true })
+    .eq('is_active', true);
+
+  if (error || typeof count !== 'number') return 6;
+  return Math.max(1, count);
+}
+
 export async function fetchActiveAds(): Promise<Partial<Record<AdSlotName, AdPlacement>>> {
   const supabase = getPublicSupabase();
   if (!supabase) return {};

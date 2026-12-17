@@ -8,47 +8,51 @@ import {
   type FeedCategoryFilter,
   type StoryClusterItem,
 } from '@/lib/types';
+import {
+  ALL_PARISHES,
+  DEFAULT_PREFERENCES,
+  loadPreferences,
+  savePreferences,
+  type UserPreferences,
+} from '@/lib/preferences';
 import { StoryCard } from './StoryCard';
 import { AdSlot } from './AdSlot';
 import { PushOptIn } from './PushOptIn';
 import { TrendingStrip } from './TrendingStrip';
+import { HorizontalScrollRow } from './HorizontalScrollRow';
+import { EmergencyAlertStrip, findEmergencyCluster } from './EmergencyAlertStrip';
+import { TopFiveDigest } from './TopFiveDigest';
+import { PreferencesDrawer } from './PreferencesDrawer';
+import { FeedbackModal } from './FeedbackModal';
 
 type NavTab = 'all' | 'gov' | 'parishes' | 'saved';
-
-const ALL_PARISHES = [
-  'Kingston',
-  'St. Andrew',
-  'St. Catherine',
-  'Clarendon',
-  'Manchester',
-  'St. Elizabeth',
-  'Westmoreland',
-  'Hanover',
-  'St. James',
-  'Trelawny',
-  'St. Ann',
-  'St. Mary',
-  'Portland',
-  'St. Thomas',
-] as const;
 
 interface NewsFeedClientProps {
   initialClusters: StoryClusterItem[];
   ads: Partial<Record<AdSlotName, AdPlacement>>;
+  totalSources?: number;
   initialTab?: 'all' | 'gov';
 }
 
 export function NewsFeedClient({
   initialClusters,
   ads,
+  totalSources: initialTotalSources = 6,
   initialTab = 'all',
 }: NewsFeedClientProps) {
+  const [clusters, setClusters] = useState<StoryClusterItem[]>(initialClusters);
+  const [totalSources, setTotalSources] = useState(initialTotalSources);
   const [activeTab, setActiveTab] = useState<NavTab>(initialTab);
   const [selectedCategory, setSelectedCategory] = useState<FeedCategoryFilter>('All');
   const [selectedParish, setSelectedParish] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFERENCES);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
 
+  // Hydrate saved bookmarks & local preferences, plus pre-warm /api/feed for offline cache.
   useEffect(() => {
     try {
       const raw = localStorage.getItem('ja-newsfeed-saved');
@@ -58,10 +62,41 @@ export function NewsFeedClient({
           queueMicrotask(() => setSavedIds(parsed.filter((x): x is string => typeof x === 'string')));
         }
       }
+      queueMicrotask(() => setPrefs(loadPreferences()));
     } catch {
       // ignore storage errors
     }
+
+    const syncOfflineCache = async () => {
+      try {
+        const res = await fetch('/api/feed');
+        if (!res.ok) return;
+        const data = (await res.json()) as { clusters?: StoryClusterItem[]; totalSources?: number };
+        if (Array.isArray(data.clusters) && data.clusters.length > 0) {
+          setClusters(data.clusters);
+          if (typeof data.totalSources === 'number') setTotalSources(data.totalSources);
+        }
+      } catch {
+        // Offline & no cache available
+      }
+    };
+
+    syncOfflineCache();
+
+    const updateOnline = () => setIsOffline(!navigator.onLine);
+    updateOnline();
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+    };
   }, []);
+
+  const updatePrefs = (next: UserPreferences) => {
+    setPrefs(next);
+    savePreferences(next);
+  };
 
   const toggleSave = (id: string) => {
     setSavedIds((prev) => {
@@ -75,34 +110,54 @@ export function NewsFeedClient({
     });
   };
 
+  // Apply muted outlets & muted categories from localStorage preferences.
+  const visibleClusters = useMemo(() => {
+    const mutedCats = new Set(prefs.mutedCategories);
+    const mutedSrcs = new Set(prefs.mutedSources);
+
+    return clusters
+      .map((c) => {
+        if (mutedSrcs.size === 0) return c;
+        const keptArticles = c.articles.filter((a) => !a.source || !mutedSrcs.has(a.source.slug));
+        return { ...c, articles: keptArticles };
+      })
+      .filter((c) => {
+        if (c.articles.length === 0) return false;
+        if (mutedCats.has(c.category)) return false;
+        return true;
+      });
+  }, [clusters, prefs]);
+
+  const emergencyCluster = useMemo(() => findEmergencyCluster(visibleClusters), [visibleClusters]);
+
   const parishCounts = useMemo(() => {
     const map = new Map<string, number>();
-    for (const c of initialClusters) {
+    for (const c of visibleClusters) {
       if (c.parish_region) map.set(c.parish_region, (map.get(c.parish_region) ?? 0) + 1);
     }
     return map;
-  }, [initialClusters]);
+  }, [visibleClusters]);
 
   const govCount = useMemo(
-    () => initialClusters.filter((c) => c.is_gov_program).length,
-    [initialClusters],
+    () => visibleClusters.filter((c) => c.is_gov_program).length,
+    [visibleClusters],
   );
 
   // Rank trending stories by multi-outlet coverage first, then recency (top 5).
   const trendingClusters = useMemo(() => {
-    return [...initialClusters]
+    return [...visibleClusters]
       .sort((a, b) => {
         if (b.source_count !== a.source_count) return b.source_count - a.source_count;
         return new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime();
       })
       .slice(0, 5);
-  }, [initialClusters]);
+  }, [visibleClusters]);
 
   const filteredClusters = useMemo(() => {
     const q = query.trim().toLowerCase();
     const savedSet = new Set(savedIds);
 
-    return initialClusters.filter((cluster) => {
+    return visibleClusters.filter((cluster) => {
       if (activeTab === 'gov' && !cluster.is_gov_program) return false;
       if (activeTab === 'saved' && !savedSet.has(cluster.id)) return false;
 
@@ -129,15 +184,20 @@ export function NewsFeedClient({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [initialClusters, activeTab, selectedCategory, selectedParish, query, savedIds]);
+  }, [visibleClusters, activeTab, selectedCategory, selectedParish, query, savedIds]);
 
   const openParishFeed = (parish: string) => {
     setSelectedParish(parish);
     setActiveTab('all');
   };
 
+  const showDigestAndTrending =
+    activeTab === 'all' && selectedCategory === 'All' && !selectedParish && !query.trim();
+
   return (
     <div className="min-h-screen pb-28">
+      <EmergencyAlertStrip cluster={emergencyCluster} />
+
       {/* Modern App Header with Jamaican Flag Accent */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#060708]/90 backdrop-blur-xl">
         <div
@@ -145,7 +205,7 @@ export function NewsFeedClient({
           className="h-1 w-full bg-[linear-gradient(90deg,#009B3A_0%,#009B3A_38%,#FED100_50%,#000000_62%,#009B3A_100%)]"
         />
         <div className="mx-auto max-w-2xl px-4 pb-3 pt-3.5">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               {/* Jamaican Flag */}
               <div className="relative h-9 w-12 shrink-0 overflow-hidden rounded-xl bg-[#009B3A] shadow-lg shadow-[#009B3A]/20 ring-1 ring-white/15">
@@ -160,11 +220,36 @@ export function NewsFeedClient({
                   My Jamaica News Feed
                 </h1>
                 <p className="text-[11px] font-medium text-zinc-400">
-                  Multi-source news · <span className="text-[#FED100]">Zero paywalls</span> · Gov alerts
+                  {isOffline ? (
+                    <span className="text-amber-300">Offline mode · showing cached headlines</span>
+                  ) : (
+                    <>
+                      Multi-source news · <span className="text-[#FED100]">Zero paywalls</span> · Gov alerts
+                    </>
+                  )}
                 </p>
               </div>
             </div>
-            <PushOptIn />
+
+            <div className="flex items-center gap-1.5">
+              <PushOptIn />
+              <button
+                type="button"
+                onClick={() => setPrefsOpen(true)}
+                aria-label="Open My Parish and Feed Preferences"
+                title="My Parish & Preferences"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/[0.14] hover:text-white"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           {/* Pill Search Bar */}
@@ -192,26 +277,46 @@ export function NewsFeedClient({
             />
           </div>
 
-          {/* Category Filter Pills */}
+          {/* Category Filter Pills with Desktop Scroll Arrows & Edge Fades */}
           {activeTab === 'all' && (
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-              {FEED_CATEGORIES.map((category) => {
-                const active = selectedCategory === category;
-                return (
+            <div className="mt-3">
+              <HorizontalScrollRow className="gap-2 pb-0.5" label="Category filters">
+                {prefs.homeParish && (
                   <button
-                    key={category}
                     type="button"
-                    onClick={() => setSelectedCategory(category)}
+                    onClick={() =>
+                      setSelectedParish((cur) => (cur === prefs.homeParish ? null : prefs.homeParish))
+                    }
                     className={
-                      active
-                        ? 'shrink-0 rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3.5 py-1.5 text-xs font-bold text-[#060708] shadow-sm shadow-[#009B3A]/30'
-                        : 'shrink-0 rounded-full bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/[0.1] hover:text-white'
+                      selectedParish === prefs.homeParish
+                        ? 'shrink-0 rounded-full bg-[#FED100] px-3.5 py-1.5 text-xs font-bold text-[#060708] shadow-sm'
+                        : 'shrink-0 rounded-full bg-[#FED100]/15 px-3.5 py-1.5 text-xs font-semibold text-[#FED100] ring-1 ring-[#FED100]/35 transition hover:bg-[#FED100]/25'
                     }
                   >
-                    {category}
+                    My Parish: {prefs.homeParish}
                   </button>
-                );
-              })}
+                )}
+
+                {FEED_CATEGORIES.filter((cat) => !prefs.mutedCategories.includes(cat)).map(
+                  (category) => {
+                    const active = selectedCategory === category;
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        onClick={() => setSelectedCategory(category)}
+                        className={
+                          active
+                            ? 'shrink-0 rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3.5 py-1.5 text-xs font-bold text-[#060708] shadow-sm shadow-[#009B3A]/30'
+                            : 'shrink-0 rounded-full bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/[0.1] hover:text-white'
+                        }
+                      >
+                        {category}
+                      </button>
+                    );
+                  },
+                )}
+              </HorizontalScrollRow>
             </div>
           )}
 
@@ -235,8 +340,11 @@ export function NewsFeedClient({
       <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
         <AdSlot slot="top_banner" ads={ads} />
 
-        {activeTab === 'all' && selectedCategory === 'All' && !selectedParish && !query.trim() && (
-          <TrendingStrip clusters={trendingClusters} />
+        {showDigestAndTrending && (
+          <>
+            <TopFiveDigest clusters={visibleClusters} />
+            <TrendingStrip clusters={trendingClusters} />
+          </>
         )}
 
         {activeTab === 'gov' && (
@@ -282,16 +390,16 @@ export function NewsFeedClient({
             <p className="text-sm font-semibold text-zinc-200">
               {activeTab === 'saved'
                 ? 'No saved stories yet.'
-                : initialClusters.length === 0
+                : clusters.length === 0
                   ? 'No stories ingested yet.'
                   : 'No stories match your filter.'}
             </p>
             <p className="mt-1 text-xs text-zinc-400">
               {activeTab === 'saved'
                 ? 'Tap the bookmark icon on any story to save it for quick access.'
-                : initialClusters.length === 0
+                : clusters.length === 0
                   ? 'Once the Cloudflare Worker runs its 15-minute sync, neutral story clusters will appear here.'
-                  : 'Try clearing your search or switching back to All categories.'}
+                  : 'Try clearing your search or checking your muted categories/outlets in Preferences.'}
             </p>
           </div>
         ) : (
@@ -300,6 +408,7 @@ export function NewsFeedClient({
               <Fragment key={cluster.id}>
                 <StoryCard
                   cluster={cluster}
+                  totalSources={totalSources}
                   saved={savedIds.includes(cluster.id)}
                   onToggleSave={toggleSave}
                 />
@@ -310,9 +419,29 @@ export function NewsFeedClient({
             ))}
           </div>
         )}
+
+        {/* Minimal Footer */}
+        <footer className="pt-4 text-center text-xs text-zinc-500">
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className="underline-offset-4 hover:text-zinc-300 hover:underline"
+          >
+            Report a broken link / Suggest a source
+          </button>
+        </footer>
       </main>
 
       <AdSlot slot="sticky_bottom" ads={ads} />
+
+      <PreferencesDrawer
+        open={prefsOpen}
+        onClose={() => setPrefsOpen(false)}
+        prefs={prefs}
+        onChange={updatePrefs}
+      />
+
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       {/* Floating Glassmorphic Bottom Navigation Dock */}
       <nav

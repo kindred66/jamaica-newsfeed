@@ -25,21 +25,88 @@ const SHORT_OUTLET_NAME: Record<string, string> = {
 
 interface StoryCardProps {
   cluster: StoryClusterItem;
+  totalSources?: number;
   saved?: boolean;
   onToggleSave?: (id: string) => void;
 }
 
-export function StoryCard({ cluster, saved = false, onToggleSave }: StoryCardProps) {
+function getCoverageBadge(cluster: StoryClusterItem, totalSources: number): { label: string; tone: string } {
+  const articles = cluster.articles;
+  const hasIndependent = articles.some((a) => a.source && !a.source.is_official_gov);
+  const hasGov = articles.some((a) => a.source?.is_official_gov);
+
+  if (hasGov && !hasIndependent) {
+    return {
+      label: 'Official Gov Only',
+      tone: 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30',
+    };
+  }
+  const count = Math.max(cluster.source_count, articles.length);
+  if (count <= 1) {
+    return {
+      label: 'Single Source',
+      tone: 'bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/30',
+    };
+  }
+  return {
+    label: `${count}/${Math.max(count, totalSources)} outlets`,
+    tone: 'bg-[#009B3A]/20 text-emerald-200 ring-1 ring-[#009B3A]/45',
+  };
+}
+
+export function StoryCard({
+  cluster,
+  totalSources = 6,
+  saved = false,
+  onToggleSave,
+}: StoryCardProps) {
   const badgeStyle = CATEGORY_STYLE[cluster.category] ?? CATEGORY_STYLE.General;
   const timeLabel = formatRelativeJamaica(cluster.last_updated_at);
   const thumbnailUrl = cluster.articles.find((a) => Boolean(a.image_url))?.image_url ?? null;
   const [imgFailed, setImgFailed] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const coverage = getCoverageBadge(cluster, totalSources);
+
+  const handleShare = async () => {
+    const sourceLines = cluster.articles
+      .map((a) => `• ${SHORT_OUTLET_NAME[a.source?.slug ?? ''] ?? a.source?.name ?? 'Source'}: ${a.canonical_url}`)
+      .join('\n');
+    const brief = `${cluster.neutral_headline}\n\n${sourceLines}\n\nVia My Jamaica News Feed: https://jamaica-newsfeed.vercel.app/`;
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: cluster.neutral_headline,
+          text: brief,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed; fall through to clipboard
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(brief);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // ignore clipboard error
+      }
+    }
+  };
 
   return (
     <article className="group relative rounded-3xl border border-white/[0.08] bg-white/[0.035] p-4 backdrop-blur-md transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.055] sm:p-5">
-      <div className="mb-2.5 flex flex-wrap items-center gap-2 text-xs">
+      <div className="mb-2.5 flex flex-wrap items-center gap-1.5 text-xs">
         <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeStyle}`}>
           {cluster.category}
+        </span>
+
+        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${coverage.tone}`}>
+          {coverage.label}
         </span>
 
         {cluster.is_gov_program && cluster.category !== 'Government & Public Programs' && (
@@ -54,14 +121,28 @@ export function StoryCard({ cluster, saved = false, onToggleSave }: StoryCardPro
           </span>
         )}
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5">
           <time
             dateTime={cluster.last_updated_at}
-            className="text-[11px] font-medium text-zinc-400"
+            className="mr-0.5 text-[11px] font-medium text-zinc-400"
             title={new Date(cluster.last_updated_at).toLocaleString('en-JM', { timeZone: 'America/Jamaica' })}
           >
             {timeLabel}
           </time>
+
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Share story"
+            title={copied ? 'Copied WhatsApp brief!' : 'Share or copy WhatsApp brief'}
+            className="flex h-7 items-center gap-1 rounded-full bg-white/[0.05] px-2 text-[11px] text-zinc-400 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-zinc-200"
+          >
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            {copied && <span className="text-[10px] font-semibold text-[#FED100]">Copied</span>}
+          </button>
+
           {onToggleSave && (
             <button
               type="button"
@@ -107,34 +188,73 @@ export function StoryCard({ cluster, saved = false, onToggleSave }: StoryCardPro
       </div>
 
       {cluster.articles.length > 0 && (
-        <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
-          <span className="mr-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            {cluster.articles.length === 1 ? 'Source' : `${cluster.articles.length} Sources`}
-          </span>
-          {cluster.articles.map((article) => {
-            const slug = article.source?.slug ?? '';
-            const label = SHORT_OUTLET_NAME[slug] ?? article.source?.name ?? 'Source';
-            const isGov = article.source?.is_official_gov;
-            return (
-              <a
-                key={article.id}
-                href={article.canonical_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={article.title}
-                className={
-                  isGov
-                    ? 'inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/30 transition hover:bg-emerald-500/25'
-                    : 'inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/[0.12] hover:text-white'
-                }
+        <div className="mt-3.5 border-t border-white/[0.06] pt-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              {cluster.articles.length === 1 ? 'Source' : `${cluster.articles.length} Sources`}
+            </span>
+            {cluster.articles.map((article) => {
+              const slug = article.source?.slug ?? '';
+              const label = SHORT_OUTLET_NAME[slug] ?? article.source?.name ?? 'Source';
+              const isGov = article.source?.is_official_gov;
+              return (
+                <a
+                  key={article.id}
+                  href={article.canonical_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={article.title}
+                  className={
+                    isGov
+                      ? 'inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/30 transition hover:bg-emerald-500/25'
+                      : 'inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/[0.12] hover:text-white'
+                  }
+                >
+                  <span>{label}</span>
+                  <span aria-hidden="true" className="text-[10px] opacity-60">
+                    ↗
+                  </span>
+                </a>
+              );
+            })}
+
+            {cluster.articles.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => setCompareOpen((v) => !v)}
+                className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#FED100] ring-1 ring-[#FED100]/25 transition hover:bg-[#FED100]/10"
               >
-                <span>{label}</span>
-                <span aria-hidden="true" className="text-[10px] opacity-60">
-                  ↗
-                </span>
-              </a>
-            );
-          })}
+                <span>{compareOpen ? 'Hide comparison' : 'Compare headlines'}</span>
+              </button>
+            )}
+          </div>
+
+          {compareOpen && cluster.articles.length >= 2 && (
+            <div className="mt-3 space-y-2 rounded-2xl border border-white/[0.08] bg-black/30 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                Original outlet headlines
+              </p>
+              <ul className="space-y-1.5">
+                {cluster.articles.map((article) => {
+                  const slug = article.source?.slug ?? '';
+                  const label = SHORT_OUTLET_NAME[slug] ?? article.source?.name ?? 'Source';
+                  return (
+                    <li key={`cmp-${article.id}`} className="text-xs">
+                      <span className="mr-1.5 font-semibold text-[#FED100]">{label}:</span>
+                      <a
+                        href={article.canonical_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-zinc-200 underline-offset-2 hover:text-white hover:underline"
+                      >
+                        {article.title}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </article>

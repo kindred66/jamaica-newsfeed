@@ -1,4 +1,4 @@
-import { fetchActiveAds, fetchStoryClusters } from '@/lib/queries';
+import { fetchActiveAds, fetchActiveSourceCount, fetchStoryClusters } from '@/lib/queries';
 import { NewsFeedClient } from '@/components/NewsFeedClient';
 
 export const dynamic = 'force-dynamic';
@@ -11,10 +11,18 @@ export default async function HomePage({
   const params = await searchParams;
   const initialTab = params.tab === 'gov' ? 'gov' : 'all';
 
-  const [clusters, ads] = await Promise.all([
+  const [clusters, ads, totalSources] = await Promise.all([
     fetchStoryClusters(60),
     fetchActiveAds(),
+    fetchActiveSourceCount(),
   ]);
 
-  return <NewsFeedClient initialClusters={clusters} ads={ads} initialTab={initialTab} />;
+  return (
+    <NewsFeedClient
+      initialClusters={clusters}
+      ads={ads}
+      totalSources={totalSources}
+      initialTab={initialTab}
+    />
+  );
 }
