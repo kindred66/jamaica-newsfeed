@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { RawItem } from '../types';
 import { cleanTitle } from '../lib/text';
+import { normalizeImageUrl } from '../lib/image';
 import { looksLikeHtmlDocument } from './http';
 
 const ARRAY_TAGS = new Set(['item', 'entry', 'category', 'link', 'media:content', 'media:thumbnail', 'enclosure', 'itunes:image']);
@@ -61,27 +62,65 @@ function categories(item: Record<string, unknown>): string[] {
     .filter(Boolean);
 }
 
-function extractImage(item: Record<string, unknown>, snippetHtml: string): string | null {
-  for (const key of ['media:thumbnail', 'media:content', 'enclosure', 'itunes:image']) {
-    for (const node of asArray(item[key])) {
-      if (!node || typeof node !== 'object') continue;
-      const rec = node as Record<string, unknown>;
-      const rawUrl = rec['@_url'] ?? rec['@_href'];
-      const url = typeof rawUrl === 'string' ? rawUrl.trim() : '';
-      const type = typeof rec['@_type'] === 'string' ? rec['@_type'].toLowerCase() : '';
-      const medium = typeof rec['@_medium'] === 'string' ? rec['@_medium'].toLowerCase() : '';
-      if (!url || !/^https?:\/\//i.test(url)) continue;
-      if (key === 'enclosure' && type && !type.startsWith('image/')) continue;
-      if (medium && medium !== 'image' && !/\.(?:jpe?g|png|webp|avif)(?:\?|$)/i.test(url)) continue;
-      return url;
+/**
+ * Multi-step RSS thumbnail extraction waterfall:
+ * 1. <media:content url="..."> (largest width if multiple)
+ * 2. <media:thumbnail url="...">
+ * 3. <enclosure url="..." type="image/...">
+ * 4. First <img> in <content:encoded> or <description> (skip width < 150 or junk)
+ */
+function extractImage(item: Record<string, unknown>, contentEncoded: string, description: string, baseUrl: string): string | null {
+  // 1. <media:content> — pick largest width if multiple exist.
+  const mediaContents: Array<{ url: string; width: number }> = [];
+  for (const node of asArray(item['media:content'])) {
+    if (!node || typeof node !== 'object') continue;
+    const rec = node as Record<string, unknown>;
+    const medium = typeof rec['@_medium'] === 'string' ? rec['@_medium'].toLowerCase() : '';
+    const type = typeof rec['@_type'] === 'string' ? rec['@_type'].toLowerCase() : '';
+    const rawUrl = typeof rec['@_url'] === 'string' ? rec['@_url'] : '';
+    const clean = normalizeImageUrl(rawUrl, baseUrl);
+    if (!clean) continue;
+    if (type && !type.startsWith('image/')) continue;
+    if (medium && medium !== 'image' && !/\.(?:jpe?g|png|webp|avif)(?:\?|$)/i.test(clean)) continue;
+    const width = Number(rec['@_width'] ?? '0') || 0;
+    mediaContents.push({ url: clean, width });
+  }
+  if (mediaContents.length > 0) {
+    mediaContents.sort((a, b) => b.width - a.width);
+    return mediaContents[0]!.url;
+  }
+
+  // 2. <media:thumbnail>
+  for (const node of asArray(item['media:thumbnail'])) {
+    if (!node || typeof node !== 'object') continue;
+    const clean = normalizeImageUrl((node as Record<string, unknown>)['@_url'] as string | undefined, baseUrl);
+    if (clean) return clean;
+  }
+
+  // 3. <enclosure type="image/...">
+  for (const node of asArray(item.enclosure)) {
+    if (!node || typeof node !== 'object') continue;
+    const rec = node as Record<string, unknown>;
+    const type = typeof rec['@_type'] === 'string' ? rec['@_type'].toLowerCase() : '';
+    if (type && !type.startsWith('image/')) continue;
+    const clean = normalizeImageUrl(rec['@_url'] as string | undefined, baseUrl);
+    if (clean) return clean;
+  }
+
+  // 4. First <img> inside <content:encoded> or <description> (skip width < 150)
+  for (const html of [contentEncoded, description]) {
+    if (!html) continue;
+    const imgTags = html.matchAll(/<img\b[^>]*>/gi);
+    for (const m of imgTags) {
+      const tag = m[0];
+      const wMatch = tag.match(/\bwidth=["']?(\d+)/i);
+      if (wMatch && Number(wMatch[1]) > 0 && Number(wMatch[1]) < 150) continue;
+      const srcMatch = tag.match(/(?:data-lazy-src|data-src|src)=["']([^"']+)["']/i);
+      const clean = normalizeImageUrl(srcMatch?.[1], baseUrl);
+      if (clean) return clean;
     }
   }
-  const imgMatch = snippetHtml.match(
-    /<img[^>]+(?:data-lazy-src|data-src|src)=["'](https?:\/\/[^"']+)["']/i,
-  );
-  if (imgMatch?.[1] && !/1x1|pixel|spacer|emoji|gravatar/i.test(imgMatch[1])) {
-    return imgMatch[1];
-  }
+
   return null;
 }
 
@@ -115,10 +154,10 @@ export function parseFeed(xml: string): RawItem[] {
     const url = rssLink(item).trim();
     if (!title || !url) continue;
 
-    const snippetHtml =
-      text(item.description) || text(item.summary) || text(item['content:encoded']) || text(item.content);
-    const fullHtml = `${text(item['content:encoded'])}\n${text(item.description)}\n${text(item.content)}`;
-    const imageUrl = extractImage(item, fullHtml);
+    const contentEncoded = text(item['content:encoded']);
+    const description = text(item.description);
+    const snippetHtml = description || text(item.summary) || contentEncoded || text(item.content);
+    const imageUrl = extractImage(item, contentEncoded, description || text(item.content), url);
     const publishedRaw =
       text(item.pubDate) || text(item['dc:date']) || text(item.published) || text(item.updated) || null;
 

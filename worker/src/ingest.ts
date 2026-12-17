@@ -4,6 +4,7 @@ import { parseFeed } from './fetchers/rss';
 import { parseWpPosts, wpPostsUrl } from './fetchers/wpjson';
 import { scrapeHtml } from './fetchers/html';
 import { canonicalizeUrl, hashUrl } from './lib/url';
+import { normalizeImageUrl } from './lib/image';
 import { normalizeToJamaica } from './lib/time';
 import { cleanSnippet, cleanTitle } from './lib/text';
 import { classifyArticle } from './lib/classify';
@@ -74,7 +75,7 @@ export async function normalizeItems(
       isOfficialGovSource: Boolean(source.is_official_gov),
     });
 
-    const imageUrl = item.imageUrl ? canonicalizeUrl(item.imageUrl) : null;
+    const imageUrl = normalizeImageUrl(item.imageUrl, canonicalUrl);
 
     out.push({
       sourceId: source.id,

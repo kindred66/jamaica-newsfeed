@@ -6,6 +6,7 @@ import { fingerprint, similarity, TEXT_MATCH_THRESHOLD } from '../src/lib/simila
 import { neutralHeadlineFor, neutralizeHeadline } from '../src/lib/neutral';
 import { parseFeed } from '../src/fetchers/rss';
 import { assignCandidates, toWorkingClusters } from '../src/cluster';
+import { normalizeImageUrl } from '../src/lib/image';
 
 describe('url canonicalization & hashing', () => {
   it('strips tracking parameters and normalizes protocol/trailing slash in hash', async () => {
@@ -111,5 +112,14 @@ describe('RSS parser', () => {
     expect(items).toHaveLength(1);
     expect(items[0]?.title).toBe('Test & Story');
     expect(() => parseFeed('<!doctype html><html><body>SPA</body></html>')).toThrow();
+  });
+
+  it('picks largest media:content width and skips junk/small images', () => {
+    const xml = `<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>T</title><item><title>Story</title><link>https://example.com/post</link><media:content url="https://example.com/small.jpg" width="300" medium="image"/><media:content url="https://example.com/large.jpg" width="1200" medium="image"/></item><item><title>Story 2</title><link>https://example.com/post2</link><description><![CDATA[<img src="/logo.png" width="400"/><img src="/pixel.gif" width="1"/><img src="/uploads/photo.jpg" width="800"/>]]></description></item></channel></rss>`;
+    const items = parseFeed(xml);
+    expect(items[0]?.imageUrl).toBe('https://example.com/large.jpg');
+    expect(items[1]?.imageUrl).toBe('https://example.com/uploads/photo.jpg');
+    expect(normalizeImageUrl('/img/avatar.png', 'https://example.com')).toBeNull();
+    expect(normalizeImageUrl('//cdn.example.com/pic.jpg', 'https://example.com')).toBe('https://cdn.example.com/pic.jpg');
   });
 });

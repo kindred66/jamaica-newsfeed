@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { StoryClusterItem } from '@/lib/types';
 import { formatRelativeJamaica } from '@/lib/time';
+import { ArticleThumbnail } from './ArticleThumbnail';
 
 const CATEGORY_STYLE: Record<string, string> = {
   'Government & Public Programs': 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30',
@@ -63,7 +64,8 @@ export function StoryCard({
   const badgeStyle = CATEGORY_STYLE[cluster.category] ?? CATEGORY_STYLE.General;
   const timeLabel = formatRelativeJamaica(cluster.last_updated_at);
   const thumbnailUrl = cluster.articles.find((a) => Boolean(a.image_url))?.image_url ?? null;
-  const [imgFailed, setImgFailed] = useState(false);
+  const leadSlug = cluster.articles[0]?.source?.slug ?? '';
+  const leadLabel = SHORT_OUTLET_NAME[leadSlug] ?? cluster.articles[0]?.source?.name;
   const [compareOpen, setCompareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -175,16 +177,12 @@ export function StoryCard({
           )}
         </div>
 
-        {thumbnailUrl && !imgFailed && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={thumbnailUrl}
-            alt=""
-            loading="lazy"
-            onError={() => setImgFailed(true)}
-            className="h-20 w-20 shrink-0 rounded-2xl bg-white/[0.06] object-cover ring-1 ring-white/10 sm:h-24 sm:w-24"
-          />
-        )}
+        <ArticleThumbnail
+          src={thumbnailUrl}
+          category={cluster.category}
+          sourceLabel={leadLabel}
+          variant="card"
+        />
       </div>
 
       {cluster.articles.length > 0 && (

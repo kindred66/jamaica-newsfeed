@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import type { StoryClusterItem } from '@/lib/types';
 import { formatRelativeJamaica } from '@/lib/time';
 import { HorizontalScrollRow } from './HorizontalScrollRow';
+import { ArticleThumbnail } from './ArticleThumbnail';
 
 const SHORT_OUTLET: Record<string, string> = {
   jis: 'JIS',
@@ -16,24 +16,18 @@ const SHORT_OUTLET: Record<string, string> = {
 
 function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
   const thumb = cluster.articles.find((a) => Boolean(a.image_url))?.image_url ?? null;
-  const [imgErr, setImgErr] = useState(false);
   const lead = cluster.articles[0];
+  const leadLabel = SHORT_OUTLET[lead?.source?.slug ?? ''] ?? lead?.source?.name;
 
   return (
     <article className="flex w-[272px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-white/[0.1] bg-gradient-to-b from-white/[0.07] to-white/[0.03] p-3.5 backdrop-blur-md transition hover:border-[#FED100]/40 sm:w-[296px]">
       <div>
-        {thumb && !imgErr && (
-          <div className="mb-3 overflow-hidden rounded-2xl bg-white/[0.05]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={thumb}
-              alt=""
-              loading="lazy"
-              onError={() => setImgErr(true)}
-              className="h-32 w-full object-cover"
-            />
-          </div>
-        )}
+        <ArticleThumbnail
+          src={thumb}
+          category={cluster.category}
+          sourceLabel={leadLabel}
+          variant="trending"
+        />
 
         <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-2 py-0.5 font-semibold text-[#FED100] ring-1 ring-[#FED100]/30">
