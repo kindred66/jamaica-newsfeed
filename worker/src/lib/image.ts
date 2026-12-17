@@ -1,9 +1,9 @@
 const JUNK_IMAGE_RE =
-  /(?:facebook|fb[-._]|twitter|instagram|indtagram|insta\.png|linkedin|whatsapp|youtube|tube\.png|share|social|sprite|icon|button|badge|header|footer|banner-ad|contact-banner|placeholder|avatar|logo|favicon|pixel|1x1|16x16|32x32|64x64|100x100|150x150|spacer|emoji|gravatar|spinner|loading|themes\/[^/]+\/img)/i;
+  /(?:muckrack|avatar|favicon|logo|placeholder|pixel|1x1|spacer|emoji|gravatar|badge|spinner|loading|themes\/[^/]+\/img)/i;
 
 /**
  * Normalize an extracted image URL against a base/article URL and filter out
- * data URIs, SVGs, social/UI icons, and obvious junk placeholders.
+ * data URIs, SVGs, and obvious junk placeholders.
  */
 export function normalizeImageUrl(
   raw: string | null | undefined,

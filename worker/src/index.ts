@@ -303,24 +303,19 @@ export default {
       try {
         const db = createSupabaseAdmin(env);
         const offset = Math.max(0, Number(url.searchParams.get('offset') ?? '0') || 0);
-        const slugsParam = url.searchParams.get('slugs')?.split(',').map((s) => s.trim()).filter(Boolean);
-        const missing = await getArticlesMissingImages(db, 15, offset, slugsParam);
+        const missing = await getArticlesMissingImages(db, 15, offset);
         let updated = 0;
-        const results: Array<{ url: string; result: string }> = [];
-
         await Promise.all(
           missing.map(async (row) => {
-            const media = await fetchArticleMedia(row.canonical_url, 8_000);
-            if (media.imageUrl) {
-              await setArticleImage(db, row.id, media.imageUrl, row.cluster_id);
+            const og = await fetchOgImage(row.canonical_url);
+            if (og) {
+              const clean = canonicalizeUrl(og) ?? og;
+              await setArticleImage(db, row.id, clean);
               updated++;
-              results.push({ url: row.canonical_url, result: `found: ${media.imageUrl}` });
-            } else {
-              results.push({ url: row.canonical_url, result: `failed: ${media.reason ?? 'unknown'}` });
             }
           }),
         );
-        return Response.json({ checked: missing.length, updated, results });
+        return Response.json({ checked: missing.length, updated });
       } catch (err) {
         return Response.json({ error: (err as Error).message }, { status: 500 });
       }
@@ -338,7 +333,7 @@ export default {
         let updated = 0;
         await Promise.all(
           missing.map(async (row) => {
-            const media = await fetchArticleMedia(row.canonical_url, 8_000);
+            const media = await fetchArticleMedia(row.canonical_url);
             if (media.videoUrl) {
               await setArticleAndClusterVideo(db, row.id, row.cluster_id, media.videoUrl);
               updated++;
