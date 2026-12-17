@@ -178,7 +178,9 @@ export function NewsFeedClient({
       if (selectedParish && cluster.parish_region !== selectedParish) return false;
 
       if (activeTab === 'all' && selectedCategory !== 'All') {
-        if (selectedCategory === 'Gov Programs & Public Notices') {
+        if (selectedCategory === 'Videos') {
+          if (!cluster.has_video && !cluster.video_url) return false;
+        } else if (selectedCategory === 'Gov Programs & Public Notices') {
           if (!cluster.is_gov_program && cluster.category !== 'Government & Public Programs') {
             return false;
           }

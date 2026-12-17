@@ -4,7 +4,7 @@ import { parseFeed } from './fetchers/rss';
 import { parseWpPosts, wpPostsUrl } from './fetchers/wpjson';
 import { scrapeHtml } from './fetchers/html';
 import { canonicalizeUrl, hashUrl } from './lib/url';
-import { normalizeImageUrl } from './lib/image';
+import { normalizeImageUrl, normalizeVideoUrl } from './lib/image';
 import { normalizeToJamaica } from './lib/time';
 import { cleanSnippet, cleanTitle } from './lib/text';
 import { classifyArticle } from './lib/classify';
@@ -76,6 +76,7 @@ export async function normalizeItems(
     });
 
     const imageUrl = normalizeImageUrl(item.imageUrl, canonicalUrl);
+    const videoUrl = normalizeVideoUrl(item.videoUrl, canonicalUrl);
 
     out.push({
       sourceId: source.id,
@@ -85,6 +86,7 @@ export async function normalizeItems(
       urlHash,
       snippet,
       imageUrl,
+      videoUrl,
       publishedAt: normalizeToJamaica(item.publishedRaw, now),
       category: cls.category,
       parish: cls.parish,

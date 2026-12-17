@@ -1,7 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { RawItem } from '../types';
 import { cleanTitle } from '../lib/text';
-import { normalizeImageUrl } from '../lib/image';
+import { normalizeImageUrl, normalizeVideoUrl } from '../lib/image';
 import { looksLikeHtmlDocument } from './http';
 
 const ARRAY_TAGS = new Set(['item', 'entry', 'category', 'link', 'media:content', 'media:thumbnail', 'enclosure', 'itunes:image']);
@@ -124,7 +124,26 @@ function extractImage(item: Record<string, unknown>, contentEncoded: string, des
   return null;
 }
 
-/** Parse RSS 2.0, RSS 1.0 (RDF) or Atom into raw items. Throws on non-feed content. */
+function extractVideoFromRss(item: Record<string, unknown>, html: string, baseUrl: string): string | null {
+  for (const node of asArray(item.enclosure)) {
+    if (!node || typeof node !== 'object') continue;
+    const rec = node as Record<string, unknown>;
+    const type = typeof rec['@_type'] === 'string' ? rec['@_type'].toLowerCase() : '';
+    if (type.startsWith('video/')) {
+      const clean = normalizeVideoUrl(rec['@_url'] as string | undefined, baseUrl);
+      if (clean) return clean;
+    }
+  }
+  const iframeMatch = html.match(
+    /<iframe[^>]+src=["']([^"']*(?:youtube\.com\/embed|youtube-nocookie\.com\/embed|youtu\.be|player\.vimeo\.com|vimeo\.com|facebook\.com\/plugins\/video)[^"']*)["']/i,
+  );
+  if (iframeMatch?.[1]) {
+    return normalizeVideoUrl(iframeMatch[1], baseUrl);
+  }
+  return null;
+}
+
+/** Parse RSS 2.0, RSS 1.0 (RDF) or Atom (including YouTube channel feeds) into raw items. */
 export function parseFeed(xml: string): RawItem[] {
   if (looksLikeHtmlDocument(xml)) {
     throw new Error('Feed URL returned an HTML page, not RSS/Atom XML');
@@ -154,14 +173,42 @@ export function parseFeed(xml: string): RawItem[] {
     const url = rssLink(item).trim();
     if (!title || !url) continue;
 
+    const mediaGroup = item['media:group'] as Record<string, unknown> | undefined;
+    const ytVideoId = text(item['yt:videoId']).trim();
     const contentEncoded = text(item['content:encoded']);
     const description = text(item.description);
-    const snippetHtml = description || text(item.summary) || contentEncoded || text(item.content);
-    const imageUrl = extractImage(item, contentEncoded, description || text(item.content), url);
+    const snippetHtml =
+      description ||
+      text(item.summary) ||
+      contentEncoded ||
+      text(item.content) ||
+      text(mediaGroup?.['media:description']);
+
+    let imageUrl = extractImage(item, contentEncoded, description || text(item.content), url);
+    if (!imageUrl && mediaGroup) {
+      const groupThumb = asArray(mediaGroup['media:thumbnail'])[0] as Record<string, unknown> | undefined;
+      imageUrl = normalizeImageUrl(groupThumb?.['@_url'] as string | undefined, url);
+    }
+    if (!imageUrl && ytVideoId) {
+      imageUrl = `https://i.ytimg.com/vi/${ytVideoId}/hqdefault.jpg`;
+    }
+
+    const videoUrl = ytVideoId
+      ? normalizeVideoUrl(`https://www.youtube.com/watch?v=${ytVideoId}`)
+      : extractVideoFromRss(item, `${contentEncoded}\n${description}`, url);
+
     const publishedRaw =
       text(item.pubDate) || text(item['dc:date']) || text(item.published) || text(item.updated) || null;
 
-    items.push({ title, url, snippet: snippetHtml || null, imageUrl, publishedRaw, feedCategories: categories(item) });
+    items.push({
+      title,
+      url,
+      snippet: snippetHtml || null,
+      imageUrl,
+      videoUrl,
+      publishedRaw,
+      feedCategories: categories(item),
+    });
   }
   return items;
 }

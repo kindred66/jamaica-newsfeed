@@ -1,7 +1,10 @@
-import { normalizeImageUrl } from '../lib/image';
+import { normalizeImageUrl, normalizeVideoUrl } from '../lib/image';
 
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const VIDEO_IFRAME_RE =
+  /(?:youtube\.com\/embed|youtube-nocookie\.com\/embed|youtu\.be|player\.vimeo\.com|vimeo\.com\/video|facebook\.com\/plugins\/video)/i;
 
 function extractJsonLdImageUrl(blocks: string[], baseUrl: string): string | null {
   const visit = (node: unknown): string | null => {
@@ -43,12 +46,20 @@ function extractJsonLdImageUrl(blocks: string[], baseUrl: string): string | null
   return null;
 }
 
+export interface ArticleMedia {
+  imageUrl: string | null;
+  videoUrl: string | null;
+}
+
 /**
  * Fallback HTML fetch (Step 5): fetches canonical_url with a browser-like User-Agent
- * and extracts og:image, og:image:secure_url, twitter:image, JSON-LD "image",
- * or (last resort) first content <img> inside <article>/<main>//wp-content/uploads/.
+ * and extracts og:image / twitter:image / JSON-LD image / in-body img, PLUS
+ * og:video / og:video:url / twitter:player / embedded YouTube, Vimeo, or Facebook iframes.
  */
-export async function fetchOgImage(articleUrl: string, timeoutMs = 4_000): Promise<string | null> {
+export async function fetchArticleMedia(
+  articleUrl: string,
+  timeoutMs = 4_000,
+): Promise<ArticleMedia> {
   try {
     const res = await fetch(articleUrl, {
       headers: {
@@ -58,15 +69,23 @@ export async function fetchOgImage(articleUrl: string, timeoutMs = 4_000): Promi
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { imageUrl: null, videoUrl: null };
     const ct = res.headers.get('Content-Type') ?? '';
-    if (!ct.includes('text/html') && !ct.includes('application/xhtml')) return null;
+    if (!ct.includes('text/html') && !ct.includes('application/xhtml')) {
+      return { imageUrl: null, videoUrl: null };
+    }
 
     let ogImage: string | null = null;
     let ogSecureImage: string | null = null;
     let twitterImage: string | null = null;
     let articleImg: string | null = null;
     let uploadImg: string | null = null;
+
+    let ogVideo: string | null = null;
+    let ogVideoUrl: string | null = null;
+    let twitterPlayer: string | null = null;
+    let iframeVideo: string | null = null;
+
     const jsonLdBlocks: string[] = [];
     let ldBuf: string | null = null;
 
@@ -83,7 +102,20 @@ export async function fetchOgImage(articleUrl: string, timeoutMs = 4_000): Promi
           else if (prop === 'og:image:secure_url' && !ogSecureImage) ogSecureImage = content;
           else if ((prop === 'twitter:image' || prop === 'twitter:image:src') && !twitterImage) {
             twitterImage = content;
+          } else if ((prop === 'og:video' || prop === 'og:video:secure_url') && !ogVideo) {
+            ogVideo = content;
+          } else if (prop === 'og:video:url' && !ogVideoUrl) {
+            ogVideoUrl = content;
+          } else if (prop === 'twitter:player' && !twitterPlayer) {
+            twitterPlayer = content;
           }
+        },
+      })
+      .on('iframe', {
+        element(el) {
+          if (iframeVideo) return;
+          const src = el.getAttribute('data-src') || el.getAttribute('src');
+          if (src && VIDEO_IFRAME_RE.test(src)) iframeVideo = src;
         },
       })
       .on('script[type="application/ld+json"]', {
@@ -116,15 +148,27 @@ export async function fetchOgImage(articleUrl: string, timeoutMs = 4_000): Promi
     await rewriter.transform(res).text();
     const base = res.url || articleUrl;
 
-    return (
+    const imageUrl =
       normalizeImageUrl(ogImage, base) ??
       normalizeImageUrl(ogSecureImage, base) ??
       normalizeImageUrl(twitterImage, base) ??
       extractJsonLdImageUrl(jsonLdBlocks, base) ??
       normalizeImageUrl(articleImg, base) ??
-      normalizeImageUrl(uploadImg, base)
-    );
+      normalizeImageUrl(uploadImg, base);
+
+    const videoUrl =
+      normalizeVideoUrl(iframeVideo, base) ??
+      normalizeVideoUrl(ogVideo, base) ??
+      normalizeVideoUrl(ogVideoUrl, base) ??
+      normalizeVideoUrl(twitterPlayer, base);
+
+    return { imageUrl, videoUrl };
   } catch {
-    return null;
+    return { imageUrl: null, videoUrl: null };
   }
+}
+
+export async function fetchOgImage(articleUrl: string, timeoutMs = 4_000): Promise<string | null> {
+  const { imageUrl } = await fetchArticleMedia(articleUrl, timeoutMs);
+  return imageUrl;
 }

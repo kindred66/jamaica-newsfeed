@@ -17,6 +17,7 @@ export interface Member {
   snippet: string | null;
   isGovProgram?: boolean;
   parish?: string | null;
+  videoUrl?: string | null;
   embedding?: number[];
 }
 
@@ -29,6 +30,8 @@ export interface WorkingCluster {
   category: string;
   parish: string | null;
   isGovProgram: boolean;
+  videoUrl: string | null;
+  hasVideo: boolean;
   sourceCountBefore: number;
   sourceCount: number;
   createdAt: string;
@@ -43,7 +46,9 @@ export function toWorkingClusters(rows: Array<ClusterRow & { articles: ClusterAr
       sourceId: a.source_id,
       category: a.category,
       snippet: a.content_snippet,
+      videoUrl: a.video_url ?? null,
     }));
+    const videoUrl = row.video_url ?? members.find((m) => Boolean(m.videoUrl))?.videoUrl ?? null;
     return {
       id: row.id,
       isNew: false,
@@ -53,6 +58,8 @@ export function toWorkingClusters(rows: Array<ClusterRow & { articles: ClusterAr
       category: row.category,
       parish: row.parish_region,
       isGovProgram: Boolean(row.is_gov_program),
+      videoUrl,
+      hasVideo: Boolean(row.has_video) || Boolean(videoUrl),
       sourceCountBefore: row.source_count ?? members.length,
       sourceCount: row.source_count ?? members.length,
       createdAt: row.created_at,
@@ -130,6 +137,7 @@ export function assignCandidates(
       snippet: c.snippet,
       isGovProgram: c.isGovProgram,
       parish: c.parish,
+      videoUrl: c.videoUrl,
       embedding: c.embedding,
     };
 
@@ -143,6 +151,8 @@ export function assignCandidates(
         category: c.category,
         parish: c.parish,
         isGovProgram: c.isGovProgram,
+        videoUrl: c.videoUrl,
+        hasVideo: Boolean(c.videoUrl),
         sourceCountBefore: 0,
         sourceCount: 0,
         createdAt: nowIso,
@@ -193,6 +203,11 @@ export function recomputeCluster(cluster: WorkingCluster): void {
   cluster.category = majorityCategory(cluster) as Category;
   cluster.isGovProgram = cluster.isGovProgram || cluster.members.some((m) => m.isGovProgram);
   if (cluster.isGovProgram && cluster.category === 'General') cluster.category = 'Government & Public Programs';
+
+  if (!cluster.videoUrl) {
+    cluster.videoUrl = cluster.members.find((m) => Boolean(m.videoUrl))?.videoUrl ?? null;
+  }
+  cluster.hasVideo = cluster.hasVideo || Boolean(cluster.videoUrl) || cluster.members.some((m) => Boolean(m.videoUrl));
 
   if (!cluster.parish) {
     const parishCounts = new Map<string, number>();

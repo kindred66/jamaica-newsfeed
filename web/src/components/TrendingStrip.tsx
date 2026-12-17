@@ -26,6 +26,7 @@ function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
           src={thumb}
           category={cluster.category}
           sourceLabel={leadLabel}
+          hasVideo={cluster.has_video || Boolean(cluster.video_url)}
           variant="trending"
         />
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { StoryClusterItem } from '@/lib/types';
 import { formatRelativeJamaica } from '@/lib/time';
 import { ArticleThumbnail } from './ArticleThumbnail';
+import { extractYouTubeId, VideoModal } from './VideoModal';
 
 const CATEGORY_STYLE: Record<string, string> = {
   'Government & Public Programs': 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30',
@@ -64,9 +65,14 @@ export function StoryCard({
   const badgeStyle = CATEGORY_STYLE[cluster.category] ?? CATEGORY_STYLE.General;
   const timeLabel = formatRelativeJamaica(cluster.last_updated_at);
   const thumbnailUrl = cluster.articles.find((a) => Boolean(a.image_url))?.image_url ?? null;
+  const videoUrl =
+    cluster.video_url ?? cluster.articles.find((a) => Boolean(a.video_url))?.video_url ?? null;
+  const youtubeId = videoUrl ? extractYouTubeId(videoUrl) : null;
+  const hasVideo = Boolean(videoUrl) || cluster.has_video;
   const leadSlug = cluster.articles[0]?.source?.slug ?? '';
   const leadLabel = SHORT_OUTLET_NAME[leadSlug] ?? cluster.articles[0]?.source?.name;
   const [compareOpen, setCompareOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const coverage = getCoverageBadge(cluster, totalSources);
@@ -181,6 +187,7 @@ export function StoryCard({
           src={thumbnailUrl}
           category={cluster.category}
           sourceLabel={leadLabel}
+          hasVideo={hasVideo}
           variant="card"
         />
       </div>
@@ -215,6 +222,32 @@ export function StoryCard({
                 </a>
               );
             })}
+
+            {videoUrl &&
+              (youtubeId ? (
+                <button
+                  type="button"
+                  onClick={() => setVideoOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-3 py-1 text-xs font-bold text-[#FED100] ring-1 ring-[#FED100]/40 transition hover:bg-[#FED100]/25"
+                >
+                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span>Watch</span>
+                </button>
+              ) : (
+                <a
+                  href={videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-3 py-1 text-xs font-bold text-[#FED100] ring-1 ring-[#FED100]/40 transition hover:bg-[#FED100]/25"
+                >
+                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span>Watch ↗</span>
+                </a>
+              ))}
 
             {cluster.articles.length >= 2 && (
               <button
@@ -254,6 +287,15 @@ export function StoryCard({
             </div>
           )}
         </div>
+      )}
+
+      {youtubeId && videoOpen && (
+        <VideoModal
+          videoId={youtubeId}
+          watchUrl={videoUrl}
+          title={cluster.neutral_headline}
+          onClose={() => setVideoOpen(false)}
+        />
       )}
     </article>
   );

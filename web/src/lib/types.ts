@@ -13,6 +13,7 @@ export interface ArticleLink {
   title: string;
   canonical_url: string;
   image_url: string | null;
+  video_url: string | null;
   published_at: string;
   source: SourceInfo | null;
 }
@@ -24,6 +25,8 @@ export interface StoryClusterItem {
   category: string;
   parish_region: string | null;
   is_gov_program: boolean;
+  video_url: string | null;
+  has_video: boolean;
   source_count: number;
   last_updated_at: string;
   created_at: string;
@@ -46,6 +49,7 @@ export interface AdPlacement {
 
 export const FEED_CATEGORIES = [
   'All',
+  'Videos',
   'Gov Programs & Public Notices',
   'Politics',
   'Crime & Courts',

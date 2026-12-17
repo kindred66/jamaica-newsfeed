@@ -15,6 +15,8 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
       category,
       parish_region,
       is_gov_program,
+      video_url,
+      has_video,
       source_count,
       last_updated_at,
       created_at,
@@ -23,6 +25,7 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
         title,
         canonical_url,
         image_url,
+        video_url,
         published_at,
         source:sources (
           id,
@@ -47,6 +50,7 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
       title: string;
       canonical_url: string;
       image_url: string | null;
+      video_url: string | null;
       published_at: string;
       source: ArticleLink['source'] | ArticleLink['source'][];
     }>;
@@ -64,10 +68,16 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
         title: a.title,
         canonical_url: a.canonical_url,
         image_url: a.image_url ?? null,
+        video_url: a.video_url ?? null,
         published_at: a.published_at,
         source: src,
       });
     }
+
+    const clusterVideoUrl =
+      (row.video_url as string | null) ??
+      articles.find((a) => Boolean(a.video_url))?.video_url ??
+      null;
 
     return {
       id: row.id as string,
@@ -76,6 +86,8 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
       category: row.category as string,
       parish_region: (row.parish_region as string | null) ?? null,
       is_gov_program: Boolean(row.is_gov_program),
+      video_url: clusterVideoUrl,
+      has_video: Boolean(row.has_video) || Boolean(clusterVideoUrl),
       source_count: (row.source_count as number | null) ?? articles.length,
       last_updated_at: row.last_updated_at as string,
       created_at: row.created_at as string,

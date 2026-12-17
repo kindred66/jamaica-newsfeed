@@ -79,6 +79,7 @@ describe('similarity & neutral clustering', () => {
         urlHash: 'h1',
         snippet: 'Five people died in a four-vehicle crash in Mammee Bay, St Ann.',
         imageUrl: null,
+        videoUrl: null,
         publishedAt: '2026-12-16T15:00:00-05:00',
         category: 'General' as const,
         parish: 'St. Ann',
@@ -92,6 +93,7 @@ describe('similarity & neutral clustering', () => {
         urlHash: 'h2',
         snippet: 'Police confirm five fatalities in Mammee Bay.',
         imageUrl: null,
+        videoUrl: null,
         publishedAt: '2026-12-16T15:15:00-05:00',
         category: 'General' as const,
         parish: 'St. Ann',
@@ -121,5 +123,13 @@ describe('RSS parser', () => {
     expect(items[1]?.imageUrl).toBe('https://example.com/uploads/photo.jpg');
     expect(normalizeImageUrl('/img/avatar.png', 'https://example.com')).toBeNull();
     expect(normalizeImageUrl('//cdn.example.com/pic.jpg', 'https://example.com')).toBe('https://cdn.example.com/pic.jpg');
+  });
+
+  it('parses YouTube channel Atom feeds with video_url and thumbnail', () => {
+    const ytXml = `<?xml version="1.0" encoding="UTF-8"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom"><title>JIS Jamaica</title><entry><yt:videoId>dQw4w9WgXcQ</yt:videoId><title>JIS News Update</title><link rel="alternate" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"/><published>2026-12-16T18:00:00+00:00</published><media:group><media:thumbnail url="https://i2.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"/><media:description>Official update.</media:description></media:group></entry></feed>`;
+    const items = parseFeed(ytXml);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(items[0]?.imageUrl).toBe('https://i2.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
   });
 });

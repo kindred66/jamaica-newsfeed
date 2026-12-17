@@ -55,7 +55,7 @@ export async function getRecentClusters(
   const { data, error } = await db
     .from('story_clusters')
     .select(
-      'id, neutral_headline, neutral_summary, category, parish_region, is_gov_program, source_count, last_updated_at, created_at, articles(title, source_id, category, content_snippet)',
+      'id, neutral_headline, neutral_summary, category, parish_region, is_gov_program, video_url, has_video, source_count, last_updated_at, created_at, articles(title, source_id, category, content_snippet, video_url)',
     )
     .gte('last_updated_at', sinceIso)
     .order('last_updated_at', { ascending: false })
@@ -104,6 +104,8 @@ export async function persistClusters(
       category: c.category,
       parish_region: c.parish,
       is_gov_program: c.isGovProgram,
+      video_url: c.videoUrl,
+      has_video: c.hasVideo,
       source_count: c.sourceCount,
       last_updated_at: nowIso,
       created_at: c.createdAt,
@@ -122,6 +124,8 @@ export async function persistClusters(
         category: c.category,
         parish_region: c.parish,
         is_gov_program: c.isGovProgram,
+        video_url: c.videoUrl,
+        has_video: c.hasVideo,
         source_count: c.sourceCount,
         last_updated_at: nowIso,
       })
@@ -144,6 +148,7 @@ export async function insertArticles(
     url_hash: c.urlHash,
     content_snippet: c.snippet,
     image_url: c.imageUrl,
+    video_url: c.videoUrl,
     category: c.category,
     published_at: c.publishedAt,
     embedding: c.embedding ? JSON.stringify(c.embedding) : null,

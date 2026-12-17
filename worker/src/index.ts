@@ -1,6 +1,6 @@
 import type { Candidate, Env, SourceRow } from './types';
 import { fetchSource, normalizeItems } from './ingest';
-import { fetchOgImage } from './fetchers/og';
+import { fetchArticleMedia, fetchOgImage } from './fetchers/og';
 import { assignCandidates, notificationEvents, toWorkingClusters } from './cluster';
 import { embedTexts, neutralRewrite } from './lib/gemini';
 import { canonicalizeUrl } from './lib/url';
@@ -138,12 +138,13 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   let notificationsSent = 0;
 
   if (freshCandidates.length > 0) {
-    // Open Graph fallback for fresh articles missing a feed thumbnail (capped at 10 per run).
-    const missingThumbs = freshCandidates.filter((c) => !c.imageUrl).slice(0, 10);
+    // Open Graph / HTML media fallback for fresh articles missing a thumbnail or video (capped at 10 per run).
+    const needMedia = freshCandidates.filter((c) => !c.imageUrl || !c.videoUrl).slice(0, 10);
     await Promise.all(
-      missingThumbs.map(async (c) => {
-        const og = await fetchOgImage(c.canonicalUrl);
-        if (og) c.imageUrl = canonicalizeUrl(og) ?? og;
+      needMedia.map(async (c) => {
+        const media = await fetchArticleMedia(c.canonicalUrl);
+        if (!c.imageUrl && media.imageUrl) c.imageUrl = media.imageUrl;
+        if (!c.videoUrl && media.videoUrl) c.videoUrl = media.videoUrl;
       }),
     );
 

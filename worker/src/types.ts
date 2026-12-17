@@ -34,6 +34,7 @@ export interface RawItem {
   url: string;
   snippet: string | null;
   imageUrl?: string | null;
+  videoUrl?: string | null;
   publishedRaw: string | null;
   feedCategories: string[];
 }
@@ -63,6 +64,7 @@ export interface Candidate {
   urlHash: string;
   snippet: string | null;
   imageUrl: string | null;
+  videoUrl: string | null;
   publishedAt: string; // ISO-8601 with -05:00 offset (America/Jamaica)
   category: Category;
   parish: string | null;
@@ -75,6 +77,7 @@ export interface ClusterArticle {
   source_id: string | null;
   category: string | null;
   content_snippet: string | null;
+  video_url?: string | null;
 }
 
 export interface ClusterRow {
@@ -84,6 +87,8 @@ export interface ClusterRow {
   category: string;
   parish_region: string | null;
   is_gov_program: boolean | null;
+  video_url?: string | null;
+  has_video?: boolean | null;
   source_count: number | null;
   last_updated_at: string;
   created_at: string;
