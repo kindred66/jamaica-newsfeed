@@ -87,6 +87,11 @@ export function StoryCard({
   const [copied, setCopied] = useState(false);
 
   const coverage = getCoverageBadge(cluster, totalSources);
+  const cleanSummary =
+    cluster.neutral_summary &&
+    !/(?:PR_[A-Za-z0-9_-]+|[A-Za-z0-9_-]+_Updated\b|\.pdf(?:\b|$))/i.test(cluster.neutral_summary)
+      ? cluster.neutral_summary
+      : null;
 
   const handleShare = async () => {
     const sourceLines = cluster.articles
@@ -187,9 +192,9 @@ export function StoryCard({
             {cluster.neutral_headline}
           </h2>
 
-          {cluster.neutral_summary && (
+          {cleanSummary && (
             <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-400">
-              {cluster.neutral_summary}
+              {cleanSummary}
             </p>
           )}
         </div>

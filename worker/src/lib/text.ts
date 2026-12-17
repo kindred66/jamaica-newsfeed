@@ -29,12 +29,22 @@ export function stripHtml(input: string): string {
 /** Generic "KINGSTON, Jamaica —" dateline carries no location signal. */
 const GENERIC_DATELINE = /^\s*KINGSTON,\s*Jamaica\s*[\u2014\u2013-]+\s*/i;
 const WP_BOILERPLATE = /\s*The post .{1,300}? appeared first on .{1,120}?\.?\s*$/i;
+const FILENAME_SUMMARY_RE =
+  /(?:^|\s)(?:PR_[A-Za-z0-9_-]+|[A-Za-z0-9_-]+_Updated(?:_[A-Za-z0-9-]+)?|[A-Za-z0-9_.-]+\.pdf)(?:\s|$)/i;
+
+export function isFilenameSummary(text: string): boolean {
+  const t = text.trim();
+  if (!t) return false;
+  if (FILENAME_SUMMARY_RE.test(t)) return true;
+  if (!/\s/.test(t) && /_/.test(t) && t.length >= 6) return true;
+  return false;
+}
 
 export function cleanSnippet(input: string | null | undefined, maxLength = 300): string | null {
   if (!input) return null;
   let text = stripHtml(input).replace(WP_BOILERPLATE, '').replace(GENERIC_DATELINE, '');
   text = text.replace(/\s*\[(?:\u2026|\.\.\.)\]\s*$/, '\u2026').trim();
-  if (!text) return null;
+  if (!text || isFilenameSummary(text)) return null;
   if (text.length <= maxLength) return text;
   const cut = text.slice(0, maxLength);
   const lastSpace = cut.lastIndexOf(' ');

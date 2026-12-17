@@ -8,7 +8,7 @@ import { parseFeed } from '../src/fetchers/rss';
 import { normalizeItems } from '../src/ingest';
 import { assignCandidates, pickClusterImage, toWorkingClusters } from '../src/cluster';
 import { normalizeImageUrl } from '../src/lib/image';
-import { isJunkHeadline, isPromotionalVideo } from '../src/lib/text';
+import { cleanSnippet, isJunkHeadline, isPromotionalVideo } from '../src/lib/text';
 
 describe('url canonicalization & hashing', () => {
   it('strips tracking parameters and normalizes protocol/trailing slash in hash', async () => {
@@ -231,5 +231,8 @@ describe('RSS parser', () => {
 
     const gov = await normalizeItems({ id: '2', slug: 'jis', feed_url: 'https://jis.gov.jm', is_official_gov: true }, items, 10, now);
     expect(gov.map((c) => c.title)).toEqual(['Recent news story today', 'Old 45-day general news']);
+
+    expect(cleanSnippet('PR_2026_12_Budget_Updated.pdf')).toBeNull();
+    expect(cleanSnippet('MOFPS_Release_Updated')).toBeNull();
   });
 });

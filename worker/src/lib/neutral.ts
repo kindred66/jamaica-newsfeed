@@ -1,4 +1,5 @@
 import { fingerprint, similarity } from './similarity';
+import { isFilenameSummary } from './text';
 
 const OUTLET_NAMES =
   'Jamaica Observer|Observer|Nationwide 90 ?FM|Nationwide News(?:net)?|Nationwide|CVM ?TV|CVM|TVJ|Television Jamaica|JIS|Jamaica Information Service|Western Mirror|RJR(?: News)?|Radio Jamaica(?: News)?|Gleaner|Loop(?: Jamaica| News)?';
@@ -81,7 +82,7 @@ export function neutralHeadlineFor(titles: string[]): string {
 
 /** First one or two sentences of a snippet, capped at ~280 chars. */
 export function neutralSummaryFrom(snippet: string | null): string | null {
-  if (!snippet) return null;
+  if (!snippet || isFilenameSummary(snippet)) return null;
   const sentences = snippet.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [snippet];
   let out = '';
   for (const s of sentences) {
