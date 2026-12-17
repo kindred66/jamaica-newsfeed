@@ -157,7 +157,10 @@ export function EmergencyAlertStrip({ clusters, trending }: EmergencyAlertStripP
         </span>
 
         <div className="ticker-wrap relative min-w-0 flex-1 overflow-hidden">
-          <div className="animate-ticker items-center">
+          <div
+            className="animate-ticker items-center"
+            style={{ animationDuration: `${Math.max(70, items.length * 14)}s` }}
+          >
             <div className="flex items-center">{renderSequence('a')}</div>
             <div className="flex items-center" aria-hidden="true">
               {renderSequence('b')}
