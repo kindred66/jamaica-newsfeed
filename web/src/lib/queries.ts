@@ -15,6 +15,7 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
       category,
       parish_region,
       is_gov_program,
+      image_url,
       video_url,
       has_video,
       source_count,
@@ -79,6 +80,16 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
       articles.find((a) => Boolean(a.video_url))?.video_url ??
       null;
 
+    // Prefer a valid image_url from a non-video news/gov article first.
+    const nonVideoImg = articles.find(
+      (a) => Boolean(a.image_url) && !a.video_url && !a.source?.slug?.endsWith('-yt'),
+    )?.image_url;
+    const clusterImageUrl =
+      nonVideoImg ??
+      (row.image_url as string | null) ??
+      articles.find((a) => Boolean(a.image_url))?.image_url ??
+      null;
+
     return {
       id: row.id as string,
       neutral_headline: row.neutral_headline as string,
@@ -86,6 +97,7 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
       category: row.category as string,
       parish_region: (row.parish_region as string | null) ?? null,
       is_gov_program: Boolean(row.is_gov_program),
+      image_url: clusterImageUrl,
       video_url: clusterVideoUrl,
       has_video: Boolean(row.has_video) || Boolean(clusterVideoUrl),
       source_count: (row.source_count as number | null) ?? articles.length,

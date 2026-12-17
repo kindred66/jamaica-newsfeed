@@ -44,3 +44,15 @@ export function cleanSnippet(input: string | null | undefined, maxLength = 300):
 export function cleanTitle(input: string): string {
   return stripHtml(input).replace(/\s+/g, ' ').trim();
 }
+
+const DATE_ONLY_TITLE =
+  /^(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday),?\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+\d{1,2},?\s+\d{4}$|^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/i;
+const PAGE_TWO_TITLE = /^page\s+(?:2|two)\b/i;
+const GENERIC_NON_NEWS_TITLE = /\b(?:super\s*lotto|lotto\s*results?|cash\s*pot|pick\s*[234]|lucky\s*5)\b/i;
+
+/** Returns true for date-only headlines, Page 2 headers, or non-news lotto draws. */
+export function isJunkHeadline(title: string): boolean {
+  const t = title.trim();
+  if (!t) return true;
+  return DATE_ONLY_TITLE.test(t) || PAGE_TWO_TITLE.test(t) || GENERIC_NON_NEWS_TITLE.test(t);
+}

@@ -25,6 +25,7 @@ export interface StoryClusterItem {
   category: string;
   parish_region: string | null;
   is_gov_program: boolean;
+  image_url: string | null;
   video_url: string | null;
   has_video: boolean;
   source_count: number;

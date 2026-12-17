@@ -17,6 +17,7 @@ export interface Member {
   snippet: string | null;
   isGovProgram?: boolean;
   parish?: string | null;
+  imageUrl?: string | null;
   videoUrl?: string | null;
   embedding?: number[];
 }
@@ -30,6 +31,7 @@ export interface WorkingCluster {
   category: string;
   parish: string | null;
   isGovProgram: boolean;
+  imageUrl: string | null;
   videoUrl: string | null;
   hasVideo: boolean;
   sourceCountBefore: number;
@@ -39,6 +41,13 @@ export interface WorkingCluster {
   fingerprints: Fingerprint[];
 }
 
+export function pickClusterImage(members: Member[]): string | null {
+  // Always prefer a valid image_url from a non-video news/gov article first.
+  const nonVideo = members.find((m) => Boolean(m.imageUrl) && !m.videoUrl);
+  if (nonVideo?.imageUrl) return nonVideo.imageUrl;
+  return members.find((m) => Boolean(m.imageUrl))?.imageUrl ?? null;
+}
+
 export function toWorkingClusters(rows: Array<ClusterRow & { articles: ClusterArticle[] | null }>): WorkingCluster[] {
   return rows.map((row) => {
     const members: Member[] = (row.articles ?? []).map((a) => ({
@@ -46,9 +55,11 @@ export function toWorkingClusters(rows: Array<ClusterRow & { articles: ClusterAr
       sourceId: a.source_id,
       category: a.category,
       snippet: a.content_snippet,
+      imageUrl: a.image_url ?? null,
       videoUrl: a.video_url ?? null,
     }));
     const videoUrl = row.video_url ?? members.find((m) => Boolean(m.videoUrl))?.videoUrl ?? null;
+    const imageUrl = pickClusterImage(members) ?? row.image_url ?? null;
     return {
       id: row.id,
       isNew: false,
@@ -58,6 +69,7 @@ export function toWorkingClusters(rows: Array<ClusterRow & { articles: ClusterAr
       category: row.category,
       parish: row.parish_region,
       isGovProgram: Boolean(row.is_gov_program),
+      imageUrl,
       videoUrl,
       hasVideo: Boolean(row.has_video) || Boolean(videoUrl),
       sourceCountBefore: row.source_count ?? members.length,
@@ -137,6 +149,7 @@ export function assignCandidates(
       snippet: c.snippet,
       isGovProgram: c.isGovProgram,
       parish: c.parish,
+      imageUrl: c.imageUrl,
       videoUrl: c.videoUrl,
       embedding: c.embedding,
     };
@@ -151,6 +164,7 @@ export function assignCandidates(
         category: c.category,
         parish: c.parish,
         isGovProgram: c.isGovProgram,
+        imageUrl: c.imageUrl,
         videoUrl: c.videoUrl,
         hasVideo: Boolean(c.videoUrl),
         sourceCountBefore: 0,
@@ -208,6 +222,7 @@ export function recomputeCluster(cluster: WorkingCluster): void {
     cluster.videoUrl = cluster.members.find((m) => Boolean(m.videoUrl))?.videoUrl ?? null;
   }
   cluster.hasVideo = cluster.hasVideo || Boolean(cluster.videoUrl) || cluster.members.some((m) => Boolean(m.videoUrl));
+  cluster.imageUrl = pickClusterImage(cluster.members) ?? cluster.imageUrl;
 
   if (!cluster.parish) {
     const parishCounts = new Map<string, number>();

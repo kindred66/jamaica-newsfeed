@@ -5,7 +5,10 @@ const STOPWORDS = new Set(
     'this that these those it its he she they them his her their our we you i not no yes so than then ' +
     'says said say tells told new news update updates latest breaking watch video photos live report reports ' +
     'jamaica jamaican jamaicans ja jm also more up down out off just via while who what when where why how ' +
-    'mr mrs ms dr'
+    'mr mrs ms dr ' +
+    'monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun ' +
+    'january february march april may june july august september october november december ' +
+    'jan feb mar apr jun jul aug sep sept oct nov dec 2024 2025 2026 2027 2028'
   ).split(/\s+/),
 );
 
@@ -26,7 +29,7 @@ export function tokenize(text: string): string[] {
     .replace(/[\u2018\u2019']/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .split(' ')
-    .filter((t) => t.length > 1 && !STOPWORDS.has(t))
+    .filter((t) => t.length > 1 && !/^\d{1,2}$/.test(t) && !STOPWORDS.has(t))
     .map(stem);
 }
 

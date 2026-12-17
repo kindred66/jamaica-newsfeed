@@ -21,7 +21,13 @@ const SHORT_OUTLET: Record<string, string> = {
 };
 
 function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
-  const thumb = cluster.articles.find((a) => Boolean(a.image_url))?.image_url ?? null;
+  const thumb =
+    cluster.articles.find(
+      (a) => Boolean(a.image_url) && !a.video_url && !a.source?.slug?.endsWith('-yt'),
+    )?.image_url ??
+    cluster.image_url ??
+    cluster.articles.find((a) => Boolean(a.image_url))?.image_url ??
+    null;
   const lead = cluster.articles[0];
   const leadLabel = SHORT_OUTLET[lead?.source?.slug ?? ''] ?? lead?.source?.name;
 
@@ -32,7 +38,6 @@ function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
           src={thumb}
           category={cluster.category}
           sourceLabel={leadLabel}
-          hasVideo={cluster.has_video || Boolean(cluster.video_url)}
           variant="trending"
         />
 

@@ -5,8 +5,9 @@ import { classifyArticle, detectParish } from '../src/lib/classify';
 import { fingerprint, similarity, TEXT_MATCH_THRESHOLD } from '../src/lib/similarity';
 import { neutralHeadlineFor, neutralizeHeadline } from '../src/lib/neutral';
 import { parseFeed } from '../src/fetchers/rss';
-import { assignCandidates, toWorkingClusters } from '../src/cluster';
+import { assignCandidates, pickClusterImage, toWorkingClusters } from '../src/cluster';
 import { normalizeImageUrl } from '../src/lib/image';
+import { isJunkHeadline } from '../src/lib/text';
 
 describe('url canonicalization & hashing', () => {
   it('strips tracking parameters and normalizes protocol/trailing slash in hash', async () => {
@@ -131,5 +132,22 @@ describe('RSS parser', () => {
     expect(items).toHaveLength(1);
     expect(items[0]?.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(items[0]?.imageUrl).toBe('https://i2.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  });
+
+  it('rejects date-only / junk headlines, prevents date-only clustering, and prefers non-video thumbnails', () => {
+    expect(isJunkHeadline('Wednesday, December 16, 2026')).toBe(true);
+    expect(isJunkHeadline('Page 2 - Observer')).toBe(true);
+    expect(isJunkHeadline('Super Lotto results for Wednesday')).toBe(true);
+    expect(isJunkHeadline('Bank of Jamaica holds policy rate steady')).toBe(false);
+
+    const a = fingerprint('Bank of Jamaica policy update Wednesday, December 16, 2026');
+    const b = fingerprint('JIS announces scholarship programme Wednesday, December 16, 2026');
+    expect(similarity(a, b)).toBeLessThan(TEXT_MATCH_THRESHOLD);
+
+    const img = pickClusterImage([
+      { title: 'TVJ Video', sourceId: 'yt', category: 'General', snippet: null, imageUrl: 'https://i.ytimg.com/vi/abc/hqdefault.jpg', videoUrl: 'https://www.youtube.com/watch?v=abc' },
+      { title: 'Observer Article', sourceId: 'obs', category: 'General', snippet: null, imageUrl: 'https://observer.com/photo.jpg', videoUrl: null },
+    ]);
+    expect(img).toBe('https://observer.com/photo.jpg');
   });
 });

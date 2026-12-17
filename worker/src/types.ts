@@ -77,6 +77,7 @@ export interface ClusterArticle {
   source_id: string | null;
   category: string | null;
   content_snippet: string | null;
+  image_url?: string | null;
   video_url?: string | null;
 }
 
@@ -87,6 +88,7 @@ export interface ClusterRow {
   category: string;
   parish_region: string | null;
   is_gov_program: boolean | null;
+  image_url?: string | null;
   video_url?: string | null;
   has_video?: boolean | null;
   source_count: number | null;

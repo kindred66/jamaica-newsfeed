@@ -1,7 +1,9 @@
 import type { Candidate, Env, SourceRow } from './types';
 import { fetchSource, normalizeItems } from './ingest';
 import { fetchArticleMedia, fetchOgImage } from './fetchers/og';
-import { assignCandidates, notificationEvents, toWorkingClusters } from './cluster';
+import { assignCandidates, notificationEvents, pickClusterImage, toWorkingClusters } from './cluster';
+import { classifyArticle } from './lib/classify';
+import { isJunkHeadline } from './lib/text';
 import { embedTexts, neutralRewrite } from './lib/gemini';
 import { canonicalizeUrl } from './lib/url';
 import {
@@ -337,6 +339,143 @@ export default {
           }),
         );
         return Response.json({ checked: missing.length, updated });
+      } catch (err) {
+        return Response.json({ error: (err as Error).message }, { status: 500 });
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/recluster-recent') {
+      if (env.ADMIN_TOKEN && request.headers.get('Authorization') !== `Bearer ${env.ADMIN_TOKEN}`) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      try {
+        const db = createSupabaseAdmin(env);
+        const now = new Date();
+        const since48h = new Date(now.getTime() - 48 * 3_600_000).toISOString();
+
+        // 1. Delete any junk/date-only articles & clusters.
+        const { data: recentArticles, error: artErr } = await db
+          .from('articles')
+          .select('id, source_id, title, canonical_url, url_hash, content_snippet, image_url, video_url, published_at, sources(slug, is_official_gov)')
+          .gte('created_at', since48h)
+          .order('published_at', { ascending: true });
+        if (artErr) throw new Error(artErr.message);
+
+        const junkArticleIds: string[] = [];
+        const validRows: Array<{
+          id: string;
+          source_id: string;
+          title: string;
+          canonical_url: string;
+          url_hash: string;
+          content_snippet: string | null;
+          image_url: string | null;
+          video_url: string | null;
+          published_at: string;
+          sourceSlug: string;
+          isGovSource: boolean;
+        }> = [];
+
+        for (const r of recentArticles ?? []) {
+          const src = Array.isArray(r.sources) ? r.sources[0] : r.sources;
+          const title = (r.title as string) || '';
+          if (isJunkHeadline(title)) {
+            junkArticleIds.push(r.id as string);
+          } else {
+            validRows.push({
+              id: r.id as string,
+              source_id: r.source_id as string,
+              title,
+              canonical_url: r.canonical_url as string,
+              url_hash: r.url_hash as string,
+              content_snippet: (r.content_snippet as string | null) ?? null,
+              image_url: (r.image_url as string | null) ?? null,
+              video_url: (r.video_url as string | null) ?? null,
+              published_at: r.published_at as string,
+              sourceSlug: (src as { slug?: string } | null)?.slug ?? '',
+              isGovSource: Boolean((src as { is_official_gov?: boolean } | null)?.is_official_gov),
+            });
+          }
+        }
+
+        if (junkArticleIds.length > 0) {
+          await db.from('articles').delete().in('id', junkArticleIds);
+        }
+
+        // Detach valid 48h articles, delete old 48h clusters, and re-cluster cleanly.
+        const validIds = validRows.map((r) => r.id);
+        if (validIds.length > 0) {
+          await db.from('articles').update({ cluster_id: null }).in('id', validIds);
+        }
+        await db.from('story_clusters').delete().gte('created_at', since48h);
+
+        const candidates = validRows.map((r) => {
+          const cls = classifyArticle({
+            title: r.title,
+            snippet: r.content_snippet,
+            feedCategories: [],
+            isOfficialGovSource: r.isGovSource,
+          });
+          return {
+            sourceId: r.source_id,
+            sourceSlug: r.sourceSlug,
+            title: r.title,
+            canonicalUrl: r.canonical_url,
+            urlHash: r.url_hash,
+            snippet: r.content_snippet,
+            imageUrl: r.image_url,
+            videoUrl: r.video_url,
+            publishedAt: r.published_at,
+            category: cls.category,
+            parish: cls.parish,
+            isGovProgram: cls.isGovProgram,
+          };
+        });
+
+        const freshClusters = toWorkingClusters([]);
+        const assignment = assignCandidates(freshClusters, candidates, { now });
+        await persistClusters(db, freshClusters, now.toISOString());
+
+        for (const r of validRows) {
+          const cid = assignment.get(r.url_hash);
+          if (cid) await db.from('articles').update({ cluster_id: cid }).eq('id', r.id);
+        }
+
+        // Also refresh story_clusters.image_url for any remaining 14d clusters.
+        const since14d = new Date(now.getTime() - 14 * 86_400_000).toISOString();
+        const { data: oldClusters } = await db
+          .from('story_clusters')
+          .select('id, articles(image_url, video_url, title, source_id, category, content_snippet)')
+          .gte('last_updated_at', since14d);
+        for (const c of oldClusters ?? []) {
+          const arts = (c.articles ?? []) as Array<{
+            image_url: string | null;
+            video_url: string | null;
+            title: string;
+            source_id: string | null;
+            category: string | null;
+            content_snippet: string | null;
+          }>;
+          const bestImg = pickClusterImage(
+            arts.map((a) => ({
+              title: a.title,
+              sourceId: a.source_id,
+              category: a.category,
+              snippet: a.content_snippet,
+              imageUrl: a.image_url,
+              videoUrl: a.video_url,
+            })),
+          );
+          if (bestImg) {
+            await db.from('story_clusters').update({ image_url: bestImg }).eq('id', c.id);
+          }
+        }
+
+        return Response.json({
+          junkRemoved: junkArticleIds.length,
+          articlesReclustered: validRows.length,
+          newClusters: freshClusters.length,
+        });
       } catch (err) {
         return Response.json({ error: (err as Error).message }, { status: 500 });
       }

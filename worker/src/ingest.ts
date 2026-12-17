@@ -6,7 +6,7 @@ import { scrapeHtml } from './fetchers/html';
 import { canonicalizeUrl, hashUrl } from './lib/url';
 import { normalizeImageUrl, normalizeVideoUrl } from './lib/image';
 import { normalizeToJamaica } from './lib/time';
-import { cleanSnippet, cleanTitle } from './lib/text';
+import { cleanSnippet, cleanTitle, isJunkHeadline } from './lib/text';
 import { classifyArticle } from './lib/classify';
 
 /** Fetch a source using conditional HTTP and return raw items (with RSS/HTML fallback for gov sites). */
@@ -66,7 +66,7 @@ export async function normalizeItems(
     seen.add(urlHash);
 
     const title = cleanTitle(item.title);
-    if (title.length < 8) continue;
+    if (title.length < 8 || isJunkHeadline(title)) continue;
     const snippet = cleanSnippet(item.snippet);
     const cls = classifyArticle({
       title,

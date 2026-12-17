@@ -70,11 +70,16 @@ export function StoryCard({
 }: StoryCardProps) {
   const badgeStyle = CATEGORY_STYLE[cluster.category] ?? CATEGORY_STYLE.General;
   const timeLabel = formatRelativeJamaica(cluster.last_updated_at);
-  const thumbnailUrl = cluster.articles.find((a) => Boolean(a.image_url))?.image_url ?? null;
+  const thumbnailUrl =
+    cluster.articles.find(
+      (a) => Boolean(a.image_url) && !a.video_url && !a.source?.slug?.endsWith('-yt'),
+    )?.image_url ??
+    cluster.image_url ??
+    cluster.articles.find((a) => Boolean(a.image_url))?.image_url ??
+    null;
   const videoUrl =
     cluster.video_url ?? cluster.articles.find((a) => Boolean(a.video_url))?.video_url ?? null;
   const youtubeId = videoUrl ? extractYouTubeId(videoUrl) : null;
-  const hasVideo = Boolean(videoUrl) || cluster.has_video;
   const leadSlug = cluster.articles[0]?.source?.slug ?? '';
   const leadLabel = SHORT_OUTLET_NAME[leadSlug] ?? cluster.articles[0]?.source?.name;
   const [compareOpen, setCompareOpen] = useState(false);
@@ -193,7 +198,6 @@ export function StoryCard({
           src={thumbnailUrl}
           category={cluster.category}
           sourceLabel={leadLabel}
-          hasVideo={hasVideo}
           variant="card"
         />
       </div>
