@@ -280,7 +280,8 @@ export default {
       }
       try {
         const db = createSupabaseAdmin(env);
-        const missing = await getArticlesMissingImages(db, 15);
+        const offset = Math.max(0, Number(url.searchParams.get('offset') ?? '0') || 0);
+        const missing = await getArticlesMissingImages(db, 15, offset);
         let updated = 0;
         await Promise.all(
           missing.map(async (row) => {

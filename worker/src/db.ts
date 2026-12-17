@@ -171,13 +171,14 @@ export async function backfillArticleImages(db: SupabaseClient, candidates: Cand
 export async function getArticlesMissingImages(
   db: SupabaseClient,
   limit = 15,
+  offset = 0,
 ): Promise<Array<{ id: string; canonical_url: string }>> {
   const { data, error } = await db
     .from('articles')
     .select('id, canonical_url')
     .is('image_url', null)
     .order('published_at', { ascending: false })
-    .limit(limit);
+    .range(offset, offset + limit - 1);
   if (error) throw new Error(`Failed to load articles missing images: ${error.message}`);
   return (data ?? []) as Array<{ id: string; canonical_url: string }>;
 }
