@@ -227,6 +227,21 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   }));
   await recordSyncRuns(db, syncRuns);
 
+  // Automatically pick up thumbnails for recent articles that didn't have one yet (capped at 8/run).
+  try {
+    const missing = await getArticlesMissingImages(db, 8, 0);
+    await Promise.all(
+      missing.map(async (row) => {
+        const og = await fetchOgImage(row.canonical_url);
+        if (og) {
+          await setArticleImage(db, row.id, canonicalizeUrl(og) ?? og);
+        }
+      }),
+    );
+  } catch (err) {
+    console.warn('Auto thumbnail backfill skipped:', (err as Error).message);
+  }
+
   return {
     sourcesChecked: sources.length,
     itemsFound: states.reduce((acc, s) => acc + s.itemsFound, 0),
