@@ -8,7 +8,7 @@ export function wpPostsUrl(feedUrl: string, perPage = 20): string {
     url.pathname = `${url.pathname.replace(/\/+$/, '')}/wp-json/wp/v2/posts`;
   }
   if (!url.searchParams.has('per_page')) url.searchParams.set('per_page', String(perPage));
-  if (!url.searchParams.has('_fields')) url.searchParams.set('_fields', 'link,title,excerpt,date,date_gmt');
+  if (!url.searchParams.has('_embed')) url.searchParams.set('_embed', 'wp:featuredmedia');
   return url.toString();
 }
 
@@ -18,6 +18,10 @@ interface WpPost {
   excerpt?: { rendered?: string };
   date?: string;
   date_gmt?: string;
+  jetpack_featured_media_url?: string;
+  _embedded?: {
+    'wp:featuredmedia'?: Array<{ source_url?: string }>;
+  };
 }
 
 export function parseWpPosts(json: string): RawItem[] {
@@ -36,7 +40,18 @@ export function parseWpPosts(json: string): RawItem[] {
       if (!title || !url) return null;
       // date_gmt has no zone suffix but is UTC; date is site-local (Jamaica).
       const publishedRaw = p.date_gmt ? `${p.date_gmt}Z` : (p.date ?? null);
-      return { title, url, snippet: p.excerpt?.rendered ?? null, publishedRaw, feedCategories: [] };
+      const imageUrl =
+        p._embedded?.['wp:featuredmedia']?.[0]?.source_url ??
+        p.jetpack_featured_media_url ??
+        null;
+      return {
+        title,
+        url,
+        snippet: p.excerpt?.rendered ?? null,
+        imageUrl,
+        publishedRaw,
+        feedCategories: [],
+      };
     })
     .filter((x): x is RawItem => x !== null);
 }

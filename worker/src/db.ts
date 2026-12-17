@@ -168,6 +168,24 @@ export async function backfillArticleImages(db: SupabaseClient, candidates: Cand
   }
 }
 
+export async function getArticlesMissingImages(
+  db: SupabaseClient,
+  limit = 15,
+): Promise<Array<{ id: string; canonical_url: string }>> {
+  const { data, error } = await db
+    .from('articles')
+    .select('id, canonical_url')
+    .is('image_url', null)
+    .order('published_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`Failed to load articles missing images: ${error.message}`);
+  return (data ?? []) as Array<{ id: string; canonical_url: string }>;
+}
+
+export async function setArticleImage(db: SupabaseClient, id: string, imageUrl: string): Promise<void> {
+  await db.from('articles').update({ image_url: imageUrl }).eq('id', id);
+}
+
 export interface SyncRunInput {
   source_id: string;
   status: 'ok' | 'not_modified' | 'error';

@@ -1,12 +1,15 @@
 import type { Candidate, Env, SourceRow } from './types';
 import { fetchSource, normalizeItems } from './ingest';
+import { fetchOgImage } from './fetchers/og';
 import { assignCandidates, notificationEvents, toWorkingClusters } from './cluster';
 import { embedTexts, neutralRewrite } from './lib/gemini';
+import { canonicalizeUrl } from './lib/url';
 import {
   backfillArticleImages,
   createSupabaseAdmin,
   findExistingHashes,
   getActiveSources,
+  getArticlesMissingImages,
   getRecentClusters,
   getSourceStatusReport,
   insertArticles,
@@ -14,6 +17,7 @@ import {
   persistClusters,
   recordSyncRuns,
   runRetentionCleanup,
+  setArticleImage,
   updateSourcePollState,
   type SyncRunInput,
 } from './db';
@@ -134,6 +138,15 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   let notificationsSent = 0;
 
   if (freshCandidates.length > 0) {
+    // Open Graph fallback for fresh articles missing a feed thumbnail (capped at 10 per run).
+    const missingThumbs = freshCandidates.filter((c) => !c.imageUrl).slice(0, 10);
+    await Promise.all(
+      missingThumbs.map(async (c) => {
+        const og = await fetchOgImage(c.canonicalUrl);
+        if (og) c.imageUrl = canonicalizeUrl(og) ?? og;
+      }),
+    );
+
     // Optional Gemini embeddings for semantic clustering.
     const vectors = await embedTexts(
       env,
@@ -256,6 +269,30 @@ export default {
         const db = createSupabaseAdmin(env);
         const sources = await getSourceStatusReport(db);
         return Response.json({ count: sources.length, sources });
+      } catch (err) {
+        return Response.json({ error: (err as Error).message }, { status: 500 });
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/backfill-images') {
+      if (env.ADMIN_TOKEN && request.headers.get('Authorization') !== `Bearer ${env.ADMIN_TOKEN}`) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      try {
+        const db = createSupabaseAdmin(env);
+        const missing = await getArticlesMissingImages(db, 15);
+        let updated = 0;
+        await Promise.all(
+          missing.map(async (row) => {
+            const og = await fetchOgImage(row.canonical_url);
+            if (og) {
+              const clean = canonicalizeUrl(og) ?? og;
+              await setArticleImage(db, row.id, clean);
+              updated++;
+            }
+          }),
+        );
+        return Response.json({ checked: missing.length, updated });
       } catch (err) {
         return Response.json({ error: (err as Error).message }, { status: 500 });
       }

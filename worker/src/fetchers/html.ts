@@ -6,6 +6,7 @@ interface Draft {
   href: string | null;
   time: string | null;
   snippet: string;
+  imageUrl: string | null;
   fromArticle: boolean;
 }
 
@@ -21,6 +22,31 @@ function sameSite(href: string, base: URL): URL | null {
   } catch {
     return null;
   }
+}
+
+function extractJsonLdImage(raw: unknown, base: URL): string | null {
+  const pick = (v: unknown): string | null => {
+    if (typeof v === 'string' && v.trim()) {
+      try {
+        return new URL(v.trim(), base).toString();
+      } catch {
+        return null;
+      }
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const url = (v as Record<string, unknown>).url;
+      if (typeof url === 'string') return pick(url);
+    }
+    return null;
+  };
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      const found = pick(entry);
+      if (found) return found;
+    }
+    return null;
+  }
+  return pick(raw);
 }
 
 /** Extract NewsArticle-like entries from JSON-LD blocks (including ItemList / @graph). */
@@ -48,6 +74,7 @@ export function extractJsonLdItems(blocks: string[], base: URL): RawItem[] {
           title: cleanTitle(headline),
           url: url.toString(),
           snippet: typeof obj.description === 'string' ? obj.description : null,
+          imageUrl: extractJsonLdImage(obj.image ?? obj.thumbnailUrl, base),
           publishedRaw: typeof obj.datePublished === 'string' ? obj.datePublished : null,
           feedCategories: typeof obj.articleSection === 'string' ? [obj.articleSection] : [],
         });
@@ -96,12 +123,27 @@ export async function scrapeHtml(html: string, pageUrl: string): Promise<RawItem
     })
     .on('article', {
       element(el) {
-        const draft: Draft = { title: '', href: null, time: null, snippet: '', fromArticle: true };
+        const draft: Draft = { title: '', href: null, time: null, snippet: '', imageUrl: null, fromArticle: true };
         currentArticle = draft;
         el.onEndTag(() => {
           if (draft.href && draft.title) drafts.push(draft);
           if (currentArticle === draft) currentArticle = null;
         });
+      },
+    })
+    .on('article img', {
+      element(el) {
+        if (!currentArticle || currentArticle.imageUrl) return;
+        const src =
+          el.getAttribute('data-lazy-src') ||
+          el.getAttribute('data-src') ||
+          el.getAttribute('src');
+        if (!src || src.startsWith('data:') || /1x1|pixel|spacer|emoji|gravatar/i.test(src)) return;
+        try {
+          currentArticle.imageUrl = new URL(src.trim(), base).toString();
+        } catch {
+          // ignore malformed image URL
+        }
       },
     })
     .on('article time', {
@@ -132,7 +174,7 @@ export async function scrapeHtml(html: string, pageUrl: string): Promise<RawItem
           currentArticle.href = href;
           owner = currentArticle;
         } else if (!currentArticle) {
-          owner = { title: '', href, time: null, snippet: '', fromArticle: false };
+          owner = { title: '', href, time: null, snippet: '', imageUrl: null, fromArticle: false };
           standalone = true;
         } else {
           return; // secondary heading link inside an already-resolved article card
@@ -172,6 +214,7 @@ export async function scrapeHtml(html: string, pageUrl: string): Promise<RawItem
       title,
       url: url.toString(),
       snippet: d.snippet.trim() || null,
+      imageUrl: d.imageUrl,
       publishedRaw: d.time,
       feedCategories: [],
     });

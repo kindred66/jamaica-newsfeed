@@ -3,7 +3,7 @@ import type { RawItem } from '../types';
 import { cleanTitle } from '../lib/text';
 import { looksLikeHtmlDocument } from './http';
 
-const ARRAY_TAGS = new Set(['item', 'entry', 'category', 'link', 'media:content', 'media:thumbnail', 'enclosure']);
+const ARRAY_TAGS = new Set(['item', 'entry', 'category', 'link', 'media:content', 'media:thumbnail', 'enclosure', 'itunes:image']);
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -62,11 +62,12 @@ function categories(item: Record<string, unknown>): string[] {
 }
 
 function extractImage(item: Record<string, unknown>, snippetHtml: string): string | null {
-  for (const key of ['media:thumbnail', 'media:content', 'enclosure']) {
+  for (const key of ['media:thumbnail', 'media:content', 'enclosure', 'itunes:image']) {
     for (const node of asArray(item[key])) {
       if (!node || typeof node !== 'object') continue;
       const rec = node as Record<string, unknown>;
-      const url = typeof rec['@_url'] === 'string' ? rec['@_url'].trim() : '';
+      const rawUrl = rec['@_url'] ?? rec['@_href'];
+      const url = typeof rawUrl === 'string' ? rawUrl.trim() : '';
       const type = typeof rec['@_type'] === 'string' ? rec['@_type'].toLowerCase() : '';
       const medium = typeof rec['@_medium'] === 'string' ? rec['@_medium'].toLowerCase() : '';
       if (!url || !/^https?:\/\//i.test(url)) continue;
@@ -75,7 +76,9 @@ function extractImage(item: Record<string, unknown>, snippetHtml: string): strin
       return url;
     }
   }
-  const imgMatch = snippetHtml.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+  const imgMatch = snippetHtml.match(
+    /<img[^>]+(?:data-lazy-src|data-src|src)=["'](https?:\/\/[^"']+)["']/i,
+  );
   if (imgMatch?.[1] && !/1x1|pixel|spacer|emoji|gravatar/i.test(imgMatch[1])) {
     return imgMatch[1];
   }
