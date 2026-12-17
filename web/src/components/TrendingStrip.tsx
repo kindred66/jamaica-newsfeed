@@ -36,8 +36,9 @@ function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
       <div>
         <ArticleThumbnail
           src={thumb}
-          category={cluster.category}
+          sourceSlug={lead?.source?.slug}
           sourceLabel={leadLabel}
+          articleUrl={lead?.canonical_url}
           variant="trending"
         />
 

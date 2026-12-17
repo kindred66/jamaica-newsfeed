@@ -201,8 +201,9 @@ export function StoryCard({
 
         <ArticleThumbnail
           src={thumbnailUrl}
-          category={cluster.category}
+          sourceSlug={leadSlug}
           sourceLabel={leadLabel}
+          articleUrl={cluster.articles[0]?.canonical_url}
           variant="card"
         />
       </div>
