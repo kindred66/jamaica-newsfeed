@@ -438,9 +438,22 @@ export default {
         const assignment = assignCandidates(freshClusters, candidates, { now });
         await persistClusters(db, freshClusters, now.toISOString());
 
-        for (const r of validRows) {
-          const cid = assignment.get(r.url_hash);
-          if (cid) await db.from('articles').update({ cluster_id: cid }).eq('id', r.id);
+        const upsertRows = validRows
+          .filter((r) => assignment.has(r.url_hash))
+          .map((r) => ({
+            id: r.id,
+            source_id: r.source_id,
+            cluster_id: assignment.get(r.url_hash)!,
+            title: r.title,
+            canonical_url: r.canonical_url,
+            url_hash: r.url_hash,
+            published_at: r.published_at,
+          }));
+        for (let i = 0; i < upsertRows.length; i += 100) {
+          const { error: upErr } = await db
+            .from('articles')
+            .upsert(upsertRows.slice(i, i + 100), { onConflict: 'id' });
+          if (upErr) throw new Error(`Failed to relink articles: ${upErr.message}`);
         }
 
         // Also refresh story_clusters.image_url for any remaining 14d clusters.
