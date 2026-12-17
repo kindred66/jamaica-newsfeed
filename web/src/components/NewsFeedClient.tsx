@@ -21,7 +21,7 @@ import { AdSlot } from './AdSlot';
 import { PushOptIn } from './PushOptIn';
 import { TrendingStrip } from './TrendingStrip';
 import { HorizontalScrollRow } from './HorizontalScrollRow';
-import { EmergencyAlertStrip, findEmergencyCluster } from './EmergencyAlertStrip';
+import { EmergencyAlertStrip } from './EmergencyAlertStrip';
 import { TopFiveDigest } from './TopFiveDigest';
 import { PreferencesDrawer } from './PreferencesDrawer';
 import { FeedbackModal } from './FeedbackModal';
@@ -131,8 +131,6 @@ export function NewsFeedClient({
       });
   }, [clusters, prefs]);
 
-  const emergencyCluster = useMemo(() => findEmergencyCluster(visibleClusters), [visibleClusters]);
-
   const parishCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const c of visibleClusters) {
@@ -231,7 +229,7 @@ export function NewsFeedClient({
 
   return (
     <div className="min-h-screen pb-28">
-      <EmergencyAlertStrip cluster={emergencyCluster} />
+      <EmergencyAlertStrip clusters={visibleClusters} trending={trendingClusters} />
 
       {/* Modern App Header with Jamaican Flag Accent */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#060708]/90 backdrop-blur-xl">

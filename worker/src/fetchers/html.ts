@@ -98,7 +98,11 @@ export function extractJsonLdItems(blocks: string[], base: URL): RawItem[] {
  * Scrape headline links from a news homepage using Cloudflare's streaming HTMLRewriter.
  * Strategy (best signal first): JSON-LD articles, <article> cards, then h2/h3 headline links.
  */
-export async function scrapeHtml(html: string, pageUrl: string): Promise<RawItem[]> {
+export async function scrapeHtml(
+  html: string,
+  pageUrl: string,
+  opts?: { allowShortTitles?: boolean },
+): Promise<RawItem[]> {
   const base = new URL(pageUrl);
   const drafts: Draft[] = [];
   const jsonLd: string[] = [];
@@ -206,10 +210,12 @@ export async function scrapeHtml(html: string, pageUrl: string): Promise<RawItem
 
   // Prefer <article> cards (they carry time + snippet) over bare heading links.
   drafts.sort((a, b) => Number(b.fromArticle) - Number(a.fromArticle));
+  const minLen = opts?.allowShortTitles ? 6 : 20;
+  const minWords = opts?.allowShortTitles ? 2 : 4;
   for (const d of drafts) {
     const title = cleanTitle(d.title);
     const url = d.href ? sameSite(d.href, base) : null;
-    if (!url || title.length < 20 || title.split(' ').length < 4) continue;
+    if (!url || title.length < minLen || title.split(' ').length < minWords) continue;
     push({
       title,
       url: url.toString(),

@@ -23,7 +23,9 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
       );
       if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
       if (looksLikeHtmlDocument(res.body) && source.is_official_gov) {
-        const items = await scrapeHtml(res.body, res.finalUrl);
+        const items = await scrapeHtml(res.body, res.finalUrl, {
+        allowShortTitles: source.slug === 'jcf-missing',
+      });
         if (items.length === 0) throw new Error('RSS URL returned HTML and scrape found no headline links');
         return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
       }
@@ -40,7 +42,9 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
       if (!looksLikeHtmlDocument(res.body) && /<(?:rss|feed|rdf:RDF)\b/i.test(res.body)) {
         return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified };
       }
-      const items = await scrapeHtml(res.body, res.finalUrl);
+      const items = await scrapeHtml(res.body, res.finalUrl, {
+        allowShortTitles: source.slug === 'jcf-missing',
+      });
       if (items.length === 0) throw new Error('HTML scrape found no headline links (page layout may have changed)');
       return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
     }
@@ -71,7 +75,10 @@ export async function normalizeItems(
     if (seen.has(urlHash)) continue;
     seen.add(urlHash);
 
-    const title = cleanTitle(item.title);
+    let title = cleanTitle(item.title);
+    if (source.slug === 'jcf-missing' && title && !/^missing\s+person\b/i.test(title)) {
+      title = `Missing Person: ${title}`;
+    }
     const snippet = cleanSnippet(item.snippet);
     if (title.length < 8 || isJunkHeadline(title, snippet)) continue;
     if (videoOnly && isPromotionalVideo(title, snippet)) continue;

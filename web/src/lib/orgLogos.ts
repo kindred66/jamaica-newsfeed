@@ -41,6 +41,7 @@ const ORG_BRANDS: Record<string, OrgBrand> = {
   odpem: { short: 'ODPEM', domain: 'odpem.org.jm' },
   metservice: { short: 'Met Service', domain: 'metservice.gov.jm' },
   jcf: { short: 'JCF', domain: 'jcf.gov.jm' },
+  'jcf-missing': { short: 'JCF', domain: 'jcf.gov.jm' },
   jtb: { short: 'JTB', domain: 'jtbonline.org', localLogo: '/logos/jtb.png' },
   nla: { short: 'NLA', domain: 'nla.gov.jm' },
   slb: { short: 'SLB', domain: 'slbja.com' },

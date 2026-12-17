@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { StoryClusterItem } from '@/lib/types';
 
 const EMERGENCY_RE =
   /\b(?:hurricane|tropical storm|flood warning|earthquake|nwc|jps|odpem|emergency)\b/i;
+
+const JCF_RE = /\b(?:missing person|wanted|ananda alert|seek witness|jcf)\b/i;
 
 export function findEmergencyCluster(clusters: StoryClusterItem[]): StoryClusterItem | null {
   const cutoff = Date.now() - 12 * 3_600_000;
@@ -19,40 +21,155 @@ export function findEmergencyCluster(clusters: StoryClusterItem[]): StoryCluster
   return null;
 }
 
-export function EmergencyAlertStrip({ cluster }: { cluster: StoryClusterItem | null }) {
-  const [dismissedId, setDismissedId] = useState<string | null>(null);
+interface TickerItem {
+  id: string;
+  tag: 'JCF' | 'ALERT' | 'TRENDING';
+  headline: string;
+  url?: string;
+}
 
-  if (!cluster || dismissedId === cluster.id) return null;
-  const targetUrl = cluster.articles[0]?.canonical_url;
+interface EmergencyAlertStripProps {
+  clusters: StoryClusterItem[];
+  trending: StoryClusterItem[];
+}
+
+export function EmergencyAlertStrip({ clusters, trending }: EmergencyAlertStripProps) {
+  const [dismissed, setDismissed] = useState(false);
+
+  const items = useMemo<TickerItem[]>(() => {
+    const out: TickerItem[] = [];
+    const seen = new Set<string>();
+    const latestMs =
+      clusters.length > 0
+        ? Math.max(...clusters.map((c) => new Date(c.last_updated_at).getTime() || 0))
+        : 0;
+    const jcfCutoff = latestMs - 72 * 3_600_000;
+    const emergencyCutoff = latestMs - 12 * 3_600_000;
+
+    // 1. JCF public alerts (missing persons, wanted, advisories)
+    for (const c of clusters) {
+      if (out.length >= 6) break;
+      const t = new Date(c.last_updated_at).getTime();
+      if (!Number.isNaN(t) && t < jcfCutoff) continue;
+      const isJcfSource = c.articles.some(
+        (a) => a.source?.slug === 'jcf' || a.source?.slug === 'jcf-missing',
+      );
+      if (isJcfSource || JCF_RE.test(c.neutral_headline)) {
+        seen.add(c.id);
+        out.push({
+          id: c.id,
+          tag: 'JCF',
+          headline: c.neutral_headline,
+          url: c.articles[0]?.canonical_url,
+        });
+      }
+    }
+
+    // 2. Emergency / Weather / Utility alerts
+    for (const c of clusters) {
+      if (seen.has(c.id)) continue;
+      const t = new Date(c.last_updated_at).getTime();
+      if (Number.isNaN(t) || t < emergencyCutoff) continue;
+      const text = `${c.neutral_headline} ${c.neutral_summary ?? ''}`;
+      if (c.category === 'Weather & Disaster' || EMERGENCY_RE.test(text)) {
+        seen.add(c.id);
+        out.push({
+          id: c.id,
+          tag: 'ALERT',
+          headline: c.neutral_headline,
+          url: c.articles[0]?.canonical_url,
+        });
+      }
+    }
+
+    // 3. Trending headlines
+    for (const c of trending) {
+      if (seen.has(c.id)) continue;
+      seen.add(c.id);
+      out.push({
+        id: c.id,
+        tag: 'TRENDING',
+        headline: c.neutral_headline,
+        url: c.articles[0]?.canonical_url,
+      });
+    }
+
+    return out;
+  }, [clusters, trending]);
+
+  if (dismissed || items.length === 0) return null;
+
+  const hasUrgent = items.some((i) => i.tag === 'JCF' || i.tag === 'ALERT');
+
+  const tagStyle = (tag: TickerItem['tag']) => {
+    if (tag === 'JCF') return 'bg-rose-500 text-white';
+    if (tag === 'ALERT') return 'bg-amber-400 text-zinc-950';
+    return 'bg-[#009B3A] text-white';
+  };
+
+  const renderSequence = (copyKey: string) =>
+    items.map((item) => {
+      const content = (
+        <span className="inline-flex items-center gap-2 whitespace-nowrap px-4">
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${tagStyle(item.tag)}`}
+          >
+            {item.tag === 'JCF' ? 'JCF Alert' : item.tag}
+          </span>
+          <span className="font-medium text-zinc-100 hover:text-[#FED100]">{item.headline}</span>
+          <span aria-hidden="true" className="text-zinc-600">
+            •
+          </span>
+        </span>
+      );
+
+      return item.url ? (
+        <a
+          key={`${copyKey}-${item.id}`}
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center transition-colors"
+        >
+          {content}
+        </a>
+      ) : (
+        <span key={`${copyKey}-${item.id}`} className="inline-flex items-center">
+          {content}
+        </span>
+      );
+    });
 
   return (
     <div
-      role="alert"
-      className="border-b border-amber-500/30 bg-gradient-to-r from-amber-500/20 via-rose-500/15 to-amber-500/20 px-4 py-2 text-xs text-amber-100 backdrop-blur-md"
+      role="region"
+      aria-label="Live alerts and trending headlines"
+      className={`border-b px-3 py-1.5 text-xs backdrop-blur-md ${
+        hasUrgent
+          ? 'border-rose-500/30 bg-gradient-to-r from-rose-950/60 via-zinc-950/80 to-amber-950/50'
+          : 'border-white/[0.08] bg-zinc-950/85'
+      }`}
     >
-      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-zinc-950">
-            Alert
-          </span>
-          {targetUrl ? (
-            <a
-              href={targetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="truncate font-semibold text-amber-50 underline-offset-2 hover:underline"
-            >
-              {cluster.neutral_headline} ↗
-            </a>
-          ) : (
-            <span className="truncate font-semibold text-amber-50">{cluster.neutral_headline}</span>
-          )}
+      <div className="mx-auto flex max-w-2xl items-center gap-2">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FED100] ring-1 ring-white/10">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />
+          Live
+        </span>
+
+        <div className="ticker-wrap relative min-w-0 flex-1 overflow-hidden">
+          <div className="animate-ticker items-center">
+            <div className="flex items-center">{renderSequence('a')}</div>
+            <div className="flex items-center" aria-hidden="true">
+              {renderSequence('b')}
+            </div>
+          </div>
         </div>
+
         <button
           type="button"
-          onClick={() => setDismissedId(cluster.id)}
-          aria-label="Dismiss alert"
-          className="shrink-0 rounded-full p-1 text-amber-200/80 hover:bg-white/10 hover:text-white"
+          onClick={() => setDismissed(true)}
+          aria-label="Dismiss live ticker"
+          className="shrink-0 rounded-full p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
         >
           ✕
         </button>

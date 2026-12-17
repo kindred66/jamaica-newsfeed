@@ -29,6 +29,8 @@ const SHORT_OUTLET_NAME: Record<string, string> = {
   'observer-yt': 'Observer Video',
   'gleaner-yt': 'Gleaner Video',
   'western-mirror': 'Western Mirror',
+  jcf: 'JCF',
+  'jcf-missing': 'JCF Missing',
 };
 
 interface StoryCardProps {
@@ -87,6 +89,9 @@ export function StoryCard({
   const [copied, setCopied] = useState(false);
 
   const coverage = getCoverageBadge(cluster, totalSources);
+  const isJcfAlert =
+    cluster.articles.some((a) => a.source?.slug === 'jcf' || a.source?.slug === 'jcf-missing') ||
+    /\b(missing person|wanted|ananda alert|seek witness)\b/i.test(cluster.neutral_headline);
   const cleanSummary =
     cluster.neutral_summary &&
     !/(?:PR_\s*[A-Za-z0-9_-]*|[A-Za-z0-9_-]+_Updated\b|\.pdf(?:\b|$)|^this is the official youtube channel\b)/i.test(
@@ -134,6 +139,12 @@ export function StoryCard({
         <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${coverage.tone}`}>
           {coverage.label}
         </span>
+
+        {isJcfAlert && (
+          <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-rose-200 ring-1 ring-rose-400/40">
+            JCF Alert
+          </span>
+        )}
 
         {cluster.is_gov_program && cluster.category !== 'Government & Public Programs' && (
           <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
