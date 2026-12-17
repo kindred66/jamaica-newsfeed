@@ -1,6 +1,7 @@
 export interface OrgBrand {
   short: string;
   domain: string;
+  localLogo?: string;
 }
 
 const ORG_BRANDS: Record<string, OrgBrand> = {
@@ -18,8 +19,8 @@ const ORG_BRANDS: Record<string, OrgBrand> = {
   'western-mirror': { short: 'Western Mirror', domain: 'westernmirror.com' },
   opm: { short: 'OPM', domain: 'opm.gov.jm' },
   mofps: { short: 'MOFPS', domain: 'mof.gov.jm' },
-  mot: { short: 'MOT', domain: 'mot.gov.jm' },
-  mohw: { short: 'MOHW', domain: 'moh.gov.jm' },
+  mot: { short: 'MOT', domain: 'mot.gov.jm', localLogo: '/logos/mot.png' },
+  mohw: { short: 'MOHW', domain: 'moh.gov.jm', localLogo: '/logos/mohw.png' },
   moey: { short: 'MOEY', domain: 'moey.gov.jm' },
   mns: { short: 'MNS', domain: 'mns.gov.jm' },
   moj: { short: 'MOJ', domain: 'moj.gov.jm' },
@@ -53,13 +54,16 @@ export function getOrgLogo(
   sourceSlug?: string,
   articleUrl?: string,
   sourceName?: string,
-): { logoUrl: string | null; shortLabel: string } {
+): { logoUrl: string | null; shortLabel: string; isFullLogo: boolean } {
   const slug = sourceSlug ?? '';
   const mapped = ORG_BRANDS[slug];
   if (mapped) {
     return {
-      logoUrl: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(mapped.domain)}&sz=128`,
+      logoUrl:
+        mapped.localLogo ??
+        `https://www.google.com/s2/favicons?domain=${encodeURIComponent(mapped.domain)}&sz=128`,
       shortLabel: mapped.short,
+      isFullLogo: Boolean(mapped.localLogo),
     };
   }
 
@@ -77,5 +81,6 @@ export function getOrgLogo(
       ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`
       : null,
     shortLabel: sourceName || 'JA News',
+    isFullLogo: false,
   };
 }

@@ -40,8 +40,26 @@ export function ArticleThumbnail({
     );
   }
 
-  const { logoUrl, shortLabel } = getOrgLogo(sourceSlug, articleUrl, sourceLabel);
+  const { logoUrl, shortLabel, isFullLogo } = getOrgLogo(sourceSlug, articleUrl, sourceLabel);
   const label = sourceLabel || shortLabel;
+
+  if (isFullLogo && logoUrl && !logoFailed) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} flex items-center justify-center overflow-hidden bg-white p-2 ring-1 ring-white/15`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={logoUrl}
+          alt=""
+          loading="lazy"
+          onError={() => setLogoFailed(true)}
+          className="h-full w-full object-contain"
+        />
+      </div>
+    );
+  }
 
   return (
     <div
