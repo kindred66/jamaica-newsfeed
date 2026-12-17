@@ -11,7 +11,7 @@ export function createSupabaseAdmin(env: Env): SupabaseClient {
 export async function getActiveSources(db: SupabaseClient): Promise<SourceRow[]> {
   const { data, error, status, statusText } = await db
     .from('sources')
-    .select('id, slug, name, feed_url, ingestion_type, is_official_gov, etag, last_modified, is_active')
+    .select('id, slug, name, feed_url, ingestion_type, is_official_gov, etag, last_modified, is_active, poll_interval_minutes, last_polled_at')
     .eq('is_active', true)
     .order('slug');
   if (error) {
@@ -20,17 +20,19 @@ export async function getActiveSources(db: SupabaseClient): Promise<SourceRow[]>
   return (data ?? []) as SourceRow[];
 }
 
-export async function updateSourceValidators(
+export async function updateSourcePollState(
   db: SupabaseClient,
   sourceId: string,
-  etag: string | null,
-  lastModified: string | null,
+  polledAtIso: string,
+  validators?: { etag: string | null; lastModified: string | null },
 ): Promise<void> {
-  const { error } = await db
-    .from('sources')
-    .update({ etag, last_modified: lastModified })
-    .eq('id', sourceId);
-  if (error) console.warn(`Failed to update validators for ${sourceId}:`, error.message);
+  const patch: Record<string, unknown> = { last_polled_at: polledAtIso };
+  if (validators) {
+    patch.etag = validators.etag;
+    patch.last_modified = validators.lastModified;
+  }
+  const { error } = await db.from('sources').update(patch).eq('id', sourceId);
+  if (error) console.warn(`Failed to update poll state for ${sourceId}:`, error.message);
 }
 
 export async function findExistingHashes(db: SupabaseClient, hashes: string[]): Promise<Set<string>> {
@@ -178,4 +180,32 @@ export async function recordSyncRuns(db: SupabaseClient, runs: SyncRunInput[]): 
   if (runs.length === 0) return;
   const { error } = await db.from('sync_runs').insert(runs);
   if (error) console.error('Failed to record sync_runs:', error.message);
+}
+
+export async function getSourceStatusReport(db: SupabaseClient): Promise<unknown[]> {
+  const { data, error } = await db
+    .from('sources')
+    .select('slug, name, feed_url, ingestion_type, is_official_gov, poll_interval_minutes, last_polled_at, is_active')
+    .order('is_official_gov')
+    .order('slug');
+  if (error) throw new Error(`Failed to load source status: ${error.message}`);
+
+  const { data: runs } = await db
+    .from('sync_runs')
+    .select('source_id, status, items_found, items_inserted, error_message, ran_at')
+    .order('ran_at', { ascending: false })
+    .limit(200);
+
+  const { data: idRows } = await db.from('sources').select('id, slug');
+  const idToSlug = new Map((idRows ?? []).map((r) => [r.id as string, r.slug as string]));
+  const latestBySlug = new Map<string, Record<string, unknown>>();
+  for (const r of runs ?? []) {
+    const slug = idToSlug.get(r.source_id as string);
+    if (slug && !latestBySlug.has(slug)) latestBySlug.set(slug, r as Record<string, unknown>);
+  }
+
+  return (data ?? []).map((s) => ({
+    ...s,
+    last_run: latestBySlug.get(s.slug as string) ?? null,
+  }));
 }

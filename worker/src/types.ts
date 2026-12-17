@@ -24,6 +24,8 @@ export interface SourceRow {
   etag: string | null;
   last_modified: string | null;
   is_active: boolean | null;
+  poll_interval_minutes?: number | null;
+  last_polled_at?: string | null;
 }
 
 /** An item as extracted from a feed/page, before normalization. */

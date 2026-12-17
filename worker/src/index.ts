@@ -8,11 +8,12 @@ import {
   findExistingHashes,
   getActiveSources,
   getRecentClusters,
+  getSourceStatusReport,
   insertArticles,
   matchClustersByEmbedding,
   persistClusters,
   recordSyncRuns,
-  updateSourceValidators,
+  updateSourcePollState,
   type SyncRunInput,
 } from './db';
 
@@ -48,13 +49,31 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   const maxRewrites = Math.max(0, Number(env.MAX_GEMINI_REWRITES ?? '6') || 6);
   const sinceIso = new Date(now.getTime() - windowHours * 3_600_000).toISOString();
 
-  const sources = await getActiveSources(db);
+  const allSources = await getActiveSources(db);
+  const coreSources = allSources.filter((s) => (s.poll_interval_minutes ?? 15) <= 15);
+  const dueSecondary = allSources
+    .filter((s) => {
+      const interval = s.poll_interval_minutes ?? 15;
+      if (interval <= 15) return false;
+      if (!s.last_polled_at) return true;
+      return now.getTime() - new Date(s.last_polled_at).getTime() >= interval * 60_000;
+    })
+    .sort((a, b) => {
+      if (!a.last_polled_at && !b.last_polled_at) return a.slug.localeCompare(b.slug);
+      if (!a.last_polled_at) return -1;
+      if (!b.last_polled_at) return 1;
+      return a.last_polled_at.localeCompare(b.last_polled_at);
+    })
+    .slice(0, 12); // Cap secondary gov sites per run to stay well within Cloudflare free-tier limits.
+
+  const sources = [...coreSources, ...dueSecondary];
   const states: SourceFetchState[] = [];
 
   for (const source of sources) {
     try {
       const outcome = await fetchSource(source);
       if (outcome.kind === 'not_modified') {
+        await updateSourcePollState(db, source.id, nowIso);
         states.push({
           source,
           status: 'not_modified',
@@ -67,9 +86,10 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
       }
 
       const candidates = await normalizeItems(source, outcome.items, maxItems, now);
-      if (outcome.etag !== source.etag || outcome.lastModified !== source.last_modified) {
-        await updateSourceValidators(db, source.id, outcome.etag, outcome.lastModified);
-      }
+      await updateSourcePollState(db, source.id, nowIso, {
+        etag: outcome.etag,
+        lastModified: outcome.lastModified,
+      });
 
       states.push({
         source,
@@ -82,6 +102,7 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
     } catch (err) {
       const msg = (err as Error).message || 'Unknown fetch error';
       console.error(`[${source.slug}] fetch failed:`, msg);
+      await updateSourcePollState(db, source.id, nowIso);
       states.push({
         source,
         status: 'error',
@@ -218,6 +239,16 @@ export default {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
       return Response.json({ ok: true, service: 'jamaica-newsfeed-worker' });
+    }
+
+    if (request.method === 'GET' && url.pathname === '/status') {
+      try {
+        const db = createSupabaseAdmin(env);
+        const sources = await getSourceStatusReport(db);
+        return Response.json({ count: sources.length, sources });
+      } catch (err) {
+        return Response.json({ error: (err as Error).message }, { status: 500 });
+      }
     }
 
     if (request.method === 'POST' && url.pathname === '/run') {

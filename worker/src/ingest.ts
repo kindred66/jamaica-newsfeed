@@ -1,5 +1,5 @@
 import type { Candidate, FetchOutcome, RawItem, SourceRow } from './types';
-import { conditionalFetch } from './fetchers/http';
+import { conditionalFetch, looksLikeHtmlDocument } from './fetchers/http';
 import { parseFeed } from './fetchers/rss';
 import { parseWpPosts, wpPostsUrl } from './fetchers/wpjson';
 import { scrapeHtml } from './fetchers/html';
@@ -8,26 +8,37 @@ import { normalizeToJamaica } from './lib/time';
 import { cleanSnippet, cleanTitle } from './lib/text';
 import { classifyArticle } from './lib/classify';
 
-/** Fetch a source using conditional HTTP and return raw items. */
+/** Fetch a source using conditional HTTP and return raw items (with RSS/HTML fallback for gov sites). */
 export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
+  const timeoutMs = (source.poll_interval_minutes ?? 15) > 15 ? 10_000 : 15_000;
+
   switch (source.ingestion_type) {
     case 'rss': {
       const res = await conditionalFetch(
         source.feed_url,
         source,
         'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1',
+        timeoutMs,
       );
       if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+      if (looksLikeHtmlDocument(res.body) && source.is_official_gov) {
+        const items = await scrapeHtml(res.body, res.finalUrl);
+        if (items.length === 0) throw new Error('RSS URL returned HTML and scrape found no headline links');
+        return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
+      }
       return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified };
     }
     case 'wp_json': {
-      const res = await conditionalFetch(wpPostsUrl(source.feed_url), source, 'application/json');
+      const res = await conditionalFetch(wpPostsUrl(source.feed_url), source, 'application/json', timeoutMs);
       if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
       return { kind: 'ok', items: parseWpPosts(res.body), etag: res.etag, lastModified: res.lastModified };
     }
     case 'html_scrape': {
-      const res = await conditionalFetch(source.feed_url, source, 'text/html,application/xhtml+xml');
+      const res = await conditionalFetch(source.feed_url, source, 'text/html,application/xhtml+xml,application/xml;q=0.9', timeoutMs);
       if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+      if (!looksLikeHtmlDocument(res.body) && /<(?:rss|feed|rdf:RDF)\b/i.test(res.body)) {
+        return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified };
+      }
       const items = await scrapeHtml(res.body, res.finalUrl);
       if (items.length === 0) throw new Error('HTML scrape found no headline links (page layout may have changed)');
       return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
