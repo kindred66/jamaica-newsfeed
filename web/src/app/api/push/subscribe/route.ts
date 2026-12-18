@@ -10,6 +10,8 @@ interface SubscribePayload {
     };
   };
   topics?: string[];
+  parish_filter?: string | null;
+  gov_only?: boolean;
 }
 
 const ALLOWED_TOPICS = new Set(['breaking', 'gov']);
@@ -30,7 +32,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid push subscription' }, { status: 400 });
   }
 
-  const topics = (body.topics ?? ['breaking', 'gov']).filter((t) => ALLOWED_TOPICS.has(t));
+  const govOnly = Boolean(body.gov_only);
+  const parishFilter = body.parish_filter?.trim() || null;
+  const rawTopics = govOnly ? ['gov'] : (body.topics ?? ['breaking', 'gov']);
+  const topics = rawTopics.filter((t) => ALLOWED_TOPICS.has(t));
   const db = getAdminSupabase();
   if (!db) {
     return NextResponse.json({ error: 'Server push storage not configured' }, { status: 503 });
@@ -42,6 +47,8 @@ export async function POST(request: Request) {
       p256dh,
       auth,
       topics: topics.length > 0 ? topics : ['breaking', 'gov'],
+      parish_filter: parishFilter,
+      gov_only: govOnly,
       user_agent: request.headers.get('user-agent')?.slice(0, 250) ?? null,
     },
     { onConflict: 'endpoint' },

@@ -6,6 +6,7 @@ interface NotifyEvent {
   clusterId: string;
   headline: string;
   category: string;
+  parishRegion?: string | null;
   topic: 'breaking' | 'gov';
   sourceCount: number;
 }
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
 
   const { data: subs, error } = await db
     .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth, topics');
+    .select('id, endpoint, p256dh, auth, topics, parish_filter, gov_only');
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const subscriptions = (subs ?? []) as Array<{
@@ -50,6 +51,8 @@ export async function POST(request: Request) {
     p256dh: string;
     auth: string;
     topics: string[];
+    parish_filter: string | null;
+    gov_only: boolean;
   }>;
 
   let sent = 0;
@@ -60,11 +63,19 @@ export async function POST(request: Request) {
     const payload = JSON.stringify({
       title,
       body: ev.headline,
+      icon: '/icon-192.png',
       tag: `cluster-${ev.clusterId}`,
       url: ev.topic === 'gov' ? '/?tab=gov' : '/',
     });
 
-    const targets = subscriptions.filter((s) => (s.topics ?? []).includes(ev.topic));
+    const targets = subscriptions.filter((s) => {
+      const topicMatch = s.gov_only
+        ? ev.topic === 'gov'
+        : (s.topics ?? []).includes(ev.topic);
+      const parishMatch =
+        !s.parish_filter || !ev.parishRegion || s.parish_filter === ev.parishRegion;
+      return topicMatch && parishMatch;
+    });
     await Promise.all(
       targets.map(async (sub) => {
         try {

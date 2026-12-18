@@ -260,6 +260,7 @@ export interface NotifyEvent {
   clusterId: string;
   headline: string;
   category: string;
+  parishRegion?: string | null;
   topic: NotifyTopic;
   sourceCount: number;
 }
@@ -271,7 +272,13 @@ export function notificationEvents(clusters: WorkingCluster[], max = 5): NotifyE
   const events: NotifyEvent[] = [];
   for (const c of clusters) {
     if (!c.touched) continue;
-    const base = { clusterId: c.id, headline: c.headline, category: c.category, sourceCount: c.sourceCount };
+    const base = {
+      clusterId: c.id,
+      headline: c.headline,
+      category: c.category,
+      parishRegion: c.parish,
+      sourceCount: c.sourceCount,
+    };
     if (c.isNew && c.isGovProgram) events.push({ ...base, topic: 'gov' });
     else if (c.isNew && c.category === 'Weather & Disaster') events.push({ ...base, topic: 'breaking' });
     else if (c.sourceCountBefore < BREAKING_SOURCE_THRESHOLD && c.sourceCount >= BREAKING_SOURCE_THRESHOLD) {

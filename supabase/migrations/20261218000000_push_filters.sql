@@ -1,0 +1,3 @@
+ALTER TABLE public.push_subscriptions
+  ADD COLUMN IF NOT EXISTS parish_filter TEXT,
+  ADD COLUMN IF NOT EXISTS gov_only BOOLEAN NOT NULL DEFAULT FALSE;
