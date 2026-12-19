@@ -131,28 +131,33 @@ export function NewsFeedClient({
       });
   }, [clusters, prefs]);
 
-  const parishCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of visibleClusters) {
-      if (c.parish_region) map.set(c.parish_region, (map.get(c.parish_region) ?? 0) + 1);
-    }
-    return map;
-  }, [visibleClusters]);
-
-  const govCount = useMemo(
-    () => visibleClusters.filter((c) => c.is_gov_program).length,
+  const newsClusters = useMemo(
+    () => visibleClusters.filter((c) => c.category !== 'Entertainment'),
     [visibleClusters],
   );
 
-  // Rank trending stories by multi-outlet coverage first, then recency (top 5).
+  const parishCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of newsClusters) {
+      if (c.parish_region) map.set(c.parish_region, (map.get(c.parish_region) ?? 0) + 1);
+    }
+    return map;
+  }, [newsClusters]);
+
+  const govCount = useMemo(
+    () => newsClusters.filter((c) => c.is_gov_program).length,
+    [newsClusters],
+  );
+
+  // Rank trending stories by multi-outlet coverage first, then recency (top 5, excluding Entertainment).
   const trendingClusters = useMemo(() => {
-    return [...visibleClusters]
+    return [...newsClusters]
       .sort((a, b) => {
         if (b.source_count !== a.source_count) return b.source_count - a.source_count;
         return new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime();
       })
       .slice(0, 5);
-  }, [visibleClusters]);
+  }, [newsClusters]);
 
   const filteredClusters = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -164,7 +169,9 @@ export function NewsFeedClient({
     const fourteenDayCutoff = latestMs - 14 * 86_400_000;
 
     return visibleClusters.filter((cluster) => {
-      if (activeTab === 'gov' && !cluster.is_gov_program) return false;
+      if (activeTab === 'gov') {
+        if (!cluster.is_gov_program || cluster.category === 'Entertainment') return false;
+      }
       if (activeTab === 'saved' && !savedSet.has(cluster.id)) return false;
 
       // Default display window: last 14 days (search, Saved tab, and "Load older" bypass this).
@@ -175,8 +182,10 @@ export function NewsFeedClient({
 
       if (selectedParish && cluster.parish_region !== selectedParish) return false;
 
-      if (activeTab === 'all' && selectedCategory !== 'All') {
-        if (selectedCategory === 'Videos') {
+      if (activeTab === 'all') {
+        if (selectedCategory === 'All') {
+          if (!q && cluster.category === 'Entertainment') return false;
+        } else if (selectedCategory === 'Videos') {
           if (!cluster.has_video && !cluster.video_url) return false;
         } else if (selectedCategory === 'Gov Programs & Public Notices') {
           if (!cluster.is_gov_program && cluster.category !== 'Government & Public Programs') {
@@ -229,7 +238,7 @@ export function NewsFeedClient({
 
   return (
     <div className="min-h-screen pb-28">
-      <EmergencyAlertStrip clusters={visibleClusters} trending={trendingClusters} />
+      <EmergencyAlertStrip clusters={newsClusters} trending={trendingClusters} />
 
       {/* Modern App Header with Jamaican Flag Accent */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#060708]/90 backdrop-blur-xl">
@@ -252,11 +261,11 @@ export function NewsFeedClient({
                 <h1 className="whitespace-nowrap text-base font-bold leading-tight tracking-tight text-white sm:text-lg">
                   My Jamaica News Feed
                 </h1>
-                <p className="whitespace-nowrap text-[11px] font-medium leading-tight text-zinc-400 sm:text-xs">
+                <p className="whitespace-nowrap text-[11px] font-medium leading-tight text-neutral-400 sm:text-xs">
                   {isOffline ? (
                     <span className="text-amber-300">Offline mode · showing cached headlines</span>
                   ) : (
-                    'Multi-source news • Gov Alerts'
+                    'Unbiased • Multi-source news'
                   )}
                 </p>
               </div>
@@ -373,7 +382,7 @@ export function NewsFeedClient({
 
         {showDigestAndTrending && (
           <>
-            <TopFiveDigest clusters={visibleClusters} />
+            <TopFiveDigest clusters={newsClusters} />
             <TrendingStrip clusters={trendingClusters} />
           </>
         )}

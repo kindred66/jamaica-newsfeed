@@ -50,6 +50,7 @@ export const CATEGORIES = [
   'Business & Economy',
   'Weather & Disaster',
   'Sports',
+  'Entertainment',
   'General',
 ] as const;
 
@@ -76,10 +77,12 @@ export interface Candidate {
 export interface ClusterArticle {
   title: string;
   source_id: string | null;
+  canonical_url?: string | null;
   category: string | null;
   content_snippet: string | null;
   image_url?: string | null;
   video_url?: string | null;
+  sources?: { slug?: string | null } | Array<{ slug?: string | null }> | null;
 }
 
 export interface ClusterRow {

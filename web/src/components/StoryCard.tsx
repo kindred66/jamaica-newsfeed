@@ -13,6 +13,7 @@ const CATEGORY_STYLE: Record<string, string> = {
   'Business & Economy': 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30',
   'Weather & Disaster': 'bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30',
   Sports: 'bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30',
+  Entertainment: 'bg-fuchsia-500/15 text-fuchsia-300 ring-1 ring-fuchsia-500/30',
   General: 'bg-white/[0.08] text-zinc-300 ring-1 ring-white/10',
 };
 
@@ -28,6 +29,8 @@ const SHORT_OUTLET_NAME: Record<string, string> = {
   observer: 'Observer',
   'observer-yt': 'Observer Video',
   'gleaner-yt': 'Gleaner Video',
+  'gleaner-ent': 'Jamaica Gleaner',
+  'jamaica-star': 'Jamaica Star',
   'western-mirror': 'Western Mirror',
   jcf: 'JCF',
   'jcf-missing': 'JCF Missing',
@@ -38,6 +41,21 @@ interface StoryCardProps {
   totalSources?: number;
   saved?: boolean;
   onToggleSave?: (id: string) => void;
+}
+
+function getPublisherGroup(slug?: string | null, url?: string | null, fallbackId?: string | null): string {
+  const s = (slug ?? '').toLowerCase();
+  const u = (url ?? '').toLowerCase();
+  if (
+    s === 'jamaica-star' ||
+    s === 'gleaner-ent' ||
+    s === 'gleaner-yt' ||
+    u.includes('jamaica-gleaner.com') ||
+    u.includes('jamaica-star.com')
+  ) {
+    return 'gleaner_company';
+  }
+  return s || fallbackId || 'unknown';
 }
 
 function getCoverageBadge(cluster: StoryClusterItem, totalSources: number): { label: string; tone: string } {
@@ -51,7 +69,10 @@ function getCoverageBadge(cluster: StoryClusterItem, totalSources: number): { la
       tone: 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30',
     };
   }
-  const count = Math.max(cluster.source_count, articles.length);
+  const distinctGroups = new Set(
+    articles.map((a) => getPublisherGroup(a.source?.slug, a.canonical_url, a.source?.id ?? a.id)),
+  );
+  const count = distinctGroups.size > 0 ? distinctGroups.size : cluster.source_count;
   if (count <= 1) {
     return {
       label: 'Single Source',

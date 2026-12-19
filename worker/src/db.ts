@@ -55,7 +55,7 @@ export async function getRecentClusters(
   const { data, error } = await db
     .from('story_clusters')
     .select(
-      'id, neutral_headline, neutral_summary, category, parish_region, is_gov_program, image_url, video_url, has_video, source_count, last_updated_at, created_at, articles(title, source_id, category, content_snippet, image_url, video_url)',
+      'id, neutral_headline, neutral_summary, category, parish_region, is_gov_program, image_url, video_url, has_video, source_count, last_updated_at, created_at, articles(title, source_id, canonical_url, category, content_snippet, image_url, video_url, sources(slug))',
     )
     .gte('last_updated_at', sinceIso)
     .order('last_updated_at', { ascending: false })

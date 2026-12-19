@@ -16,6 +16,8 @@ const ORG_BRANDS: Record<string, OrgBrand> = {
   observer: { short: 'Observer', domain: 'jamaicaobserver.com' },
   'observer-yt': { short: 'Observer', domain: 'jamaicaobserver.com' },
   'gleaner-yt': { short: 'Gleaner', domain: 'jamaica-gleaner.com' },
+  'gleaner-ent': { short: 'Jamaica Gleaner', domain: 'jamaica-gleaner.com' },
+  'jamaica-star': { short: 'Jamaica Star', domain: 'jamaica-star.com' },
   'western-mirror': { short: 'Western Mirror', domain: 'westernmirror.com' },
   opm: { short: 'OPM', domain: 'opm.gov.jm' },
   mofps: { short: 'MOFPS', domain: 'mof.gov.jm' },

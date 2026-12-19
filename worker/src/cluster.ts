@@ -13,6 +13,8 @@ import { neutralHeadlineFor, neutralSummaryFrom, neutralizeHeadline, pickReprese
 export interface Member {
   title: string;
   sourceId: string | null;
+  sourceSlug?: string | null;
+  canonicalUrl?: string | null;
   category: string | null;
   snippet: string | null;
   isGovProgram?: boolean;
@@ -49,16 +51,40 @@ export function pickClusterImage(members: Member[]): string | null {
   return members.find((m) => Boolean(m.imageUrl))?.imageUrl ?? null;
 }
 
+export function getPublisherGroup(input: {
+  sourceSlug?: string | null;
+  sourceId?: string | null;
+  url?: string | null;
+}): string {
+  const slug = (input.sourceSlug ?? '').toLowerCase();
+  const url = (input.url ?? '').toLowerCase();
+  if (
+    slug === 'jamaica-star' ||
+    slug === 'gleaner-ent' ||
+    slug === 'gleaner-yt' ||
+    url.includes('jamaica-gleaner.com') ||
+    url.includes('jamaica-star.com')
+  ) {
+    return 'gleaner_company';
+  }
+  return slug || input.sourceId || 'unknown';
+}
+
 export function toWorkingClusters(rows: Array<ClusterRow & { articles: ClusterArticle[] | null }>): WorkingCluster[] {
   return rows.map((row) => {
-    const members: Member[] = (row.articles ?? []).map((a) => ({
-      title: a.title,
-      sourceId: a.source_id,
-      category: a.category,
-      snippet: a.content_snippet,
-      imageUrl: a.image_url ?? null,
-      videoUrl: a.video_url ?? null,
-    }));
+    const members: Member[] = (row.articles ?? []).map((a) => {
+      const slug = Array.isArray(a.sources) ? a.sources[0]?.slug : a.sources?.slug;
+      return {
+        title: a.title,
+        sourceId: a.source_id,
+        sourceSlug: slug ?? null,
+        canonicalUrl: a.canonical_url ?? null,
+        category: a.category,
+        snippet: a.content_snippet,
+        imageUrl: a.image_url ?? null,
+        videoUrl: a.video_url ?? null,
+      };
+    });
     const videoUrl = row.video_url ?? members.find((m) => Boolean(m.videoUrl))?.videoUrl ?? null;
     const imageUrl = pickClusterImage(members) ?? row.image_url ?? null;
     return {
@@ -159,6 +185,8 @@ export function assignCandidates(
     const member: Member = {
       title: c.title,
       sourceId: c.sourceId,
+      sourceSlug: c.sourceSlug,
+      canonicalUrl: c.canonicalUrl,
       category: c.category,
       snippet: c.snippet,
       isGovProgram: c.isGovProgram,
@@ -251,7 +279,11 @@ export function recomputeCluster(cluster: WorkingCluster): void {
     cluster.parish = best;
   }
 
-  const distinct = new Set(cluster.members.map((m) => m.sourceId ?? 'unknown'));
+  const distinct = new Set(
+    cluster.members.map((m) =>
+      getPublisherGroup({ sourceSlug: m.sourceSlug, sourceId: m.sourceId, url: m.canonicalUrl }),
+    ),
+  );
   cluster.sourceCount = Math.max(1, distinct.size);
 }
 

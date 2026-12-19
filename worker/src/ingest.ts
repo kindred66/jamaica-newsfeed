@@ -97,6 +97,8 @@ export async function normalizeItems(
     const imageUrl = normalizeImageUrl(item.imageUrl, canonicalUrl);
     const videoUrl = normalizeVideoUrl(item.videoUrl, canonicalUrl);
 
+    const isEntertainmentSource = source.slug === 'jamaica-star' || source.slug === 'gleaner-ent';
+
     out.push({
       sourceId: source.id,
       sourceSlug: source.slug,
@@ -108,9 +110,9 @@ export async function normalizeItems(
       videoUrl,
       isVideoOnlySource: videoOnly,
       publishedAt,
-      category: cls.category,
+      category: isEntertainmentSource ? 'Entertainment' : cls.category,
       parish: cls.parish,
-      isGovProgram: cls.isGovProgram,
+      isGovProgram: isEntertainmentSource ? false : cls.isGovProgram,
     });
   }
   return out;
