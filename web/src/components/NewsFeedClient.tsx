@@ -237,15 +237,17 @@ export function NewsFeedClient({
           aria-hidden="true"
           className="h-1 w-full bg-[linear-gradient(90deg,#009B3A_0%,#009B3A_38%,#FED100_50%,#000000_62%,#009B3A_100%)]"
         />
-        <div className="mx-auto max-w-2xl px-4 pb-3 pt-3.5">
+        <div className="mx-auto max-w-2xl px-4 pb-2.5 pt-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               {/* Official My Jamaica News Feed Logo */}
-              <img
-                src="/logo-icon.png"
-                alt="My Jamaica News Feed logo"
-                className="h-10 w-10 shrink-0 object-contain"
-              />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-visible sm:h-14 sm:w-14">
+                <img
+                  src="/logo-icon.png"
+                  alt="My Jamaica News Feed logo"
+                  className="h-full w-full scale-125 object-contain"
+                />
+              </div>
               <div>
                 <h1 className="text-lg font-bold tracking-tight text-white">
                   My Jamaica News Feed
