@@ -73,7 +73,7 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
       if (!b.last_polled_at) return 1;
       return a.last_polled_at.localeCompare(b.last_polled_at);
     })
-    .slice(0, 12); // Cap secondary gov sites per run to stay well within Cloudflare free-tier limits.
+    .slice(0, Math.max(2, 14 - coreSources.length)); // Cap total sources per run to stay well within Cloudflare free-tier 50-subrequest limit.
 
   const sources = [...coreSources, ...dueSecondary];
   const states: SourceFetchState[] = [];
@@ -142,8 +142,8 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   let notificationsSent = 0;
 
   if (freshCandidates.length > 0) {
-    // Open Graph / HTML media fallback for fresh articles missing a thumbnail or video (capped at 10 per run).
-    const needMedia = freshCandidates.filter((c) => !c.imageUrl || !c.videoUrl).slice(0, 10);
+    // Open Graph / HTML media fallback for fresh articles missing a thumbnail or video (capped at 4 per run).
+    const needMedia = freshCandidates.filter((c) => !c.imageUrl || !c.videoUrl).slice(0, 4);
     await Promise.all(
       needMedia.map(async (c) => {
         const media = await fetchArticleMedia(c.canonicalUrl);
