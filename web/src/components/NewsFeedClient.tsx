@@ -252,14 +252,11 @@ export function NewsFeedClient({
                 <h1 className="whitespace-nowrap text-base font-bold leading-tight tracking-tight text-white sm:text-lg">
                   My Jamaica News Feed
                 </h1>
-                <p className="truncate text-[11px] font-medium leading-tight text-zinc-400 sm:text-xs">
+                <p className="whitespace-nowrap text-[11px] font-medium leading-tight text-zinc-400 sm:text-xs">
                   {isOffline ? (
                     <span className="text-amber-300">Offline mode · showing cached headlines</span>
                   ) : (
-                    <>
-                      <span className="hidden sm:inline">Multi-source news · </span>
-                      <span className="text-[#FED100]">Zero paywalls</span> · Gov alerts
-                    </>
+                    'Multi-source news • Gov Alerts'
                   )}
                 </p>
               </div>
