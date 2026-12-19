@@ -51,6 +51,14 @@ const RULES: Rule[] = [
       't20', 'odi', 'jamaica college', 'kingston college', 'racing', 'jockey', 'caymanas park',
     ]),
   },
+  {
+    category: 'Entertainment',
+    terms: w([
+      'entertainment', 'dancehall', 'reggae', 'music', 'album', 'single', 'grammy', 'sumfest', 'rebel salute',
+      'concert', 'carnival', 'festival', 'artiste', 'artist', 'singer', 'deejay', 'producer', 'actor', 'actress',
+      'movie', 'film', 'cinema', 'stage show', 'celebrity', 'pageant', 'miss jamaica', 'miss world',
+    ]),
+  },
 ];
 
 /** Terms that indicate a public programme, opportunity or official notice. */
@@ -78,6 +86,7 @@ const FEED_CATEGORY_HINTS: Array<[RegExp, Rule['category']]> = [
   [/\b(business|economy|finance|money)\b/i, 'Business & Economy'],
   [/\b(crime|court|justice|police)\b/i, 'Crime & Courts'],
   [/\b(weather|hurricane|disaster)\b/i, 'Weather & Disaster'],
+  [/\bentertainment\b/i, 'Entertainment'],
 ];
 
 function countMatches(re: RegExp, text: string): number {
@@ -179,4 +188,12 @@ export function detectParish(text: string | null | undefined): string | null {
     }
   }
   return found;
+}
+
+const LOCAL_ENTERTAINMENT_RE =
+  /\b(?:jamaica|jamaican|reggae|dancehall|soca|bashment|sound\s+system|sumfest|rebel\s+salute|sunsplash|jcdc|jcap|miss\s+jamaica|little\s+theatre|carib|palace\s+amusement|vybz|kartel|buju|shaggy|sean\s+paul|spice|beenie\s+man|bounty\s+killer|popcaan|alkaline|koffee|chronixx|protoje|beres\s+hammond|marley|tarrus\s+riley|shenseea|skillibeng|masicka|teejay|valiant|aidonia|dexta\s+daps|yellowman|capleton|sizzla|jah\s+shaka|yard|yaad|876)\b/i;
+
+/** Ensure Entertainment stories are grounded in Jamaica rather than syndicated foreign gossip. */
+export function isLocalEntertainment(text: string): boolean {
+  return Boolean(detectParish(text)) || LOCAL_ENTERTAINMENT_RE.test(text);
 }

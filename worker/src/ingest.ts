@@ -7,7 +7,7 @@ import { canonicalizeUrl, hashUrl } from './lib/url';
 import { normalizeImageUrl, normalizeVideoUrl } from './lib/image';
 import { normalizeToJamaica } from './lib/time';
 import { cleanSnippet, cleanTitle, isJunkHeadline, isPromotionalVideo } from './lib/text';
-import { classifyArticle } from './lib/classify';
+import { classifyArticle, isLocalEntertainment } from './lib/classify';
 
 /** Fetch a source using conditional HTTP and return raw items (with RSS/HTML fallback for gov sites). */
 export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
@@ -97,7 +97,12 @@ export async function normalizeItems(
     const imageUrl = normalizeImageUrl(item.imageUrl, canonicalUrl);
     const videoUrl = normalizeVideoUrl(item.videoUrl, canonicalUrl);
 
-    const isEntertainmentSource = source.slug === 'jamaica-star' || source.slug === 'gleaner-ent';
+    const isEntertainmentSource =
+      source.slug === 'jamaica-star' || source.slug === 'gleaner-ent' || source.slug === 'observer-ent';
+    const finalCategory = isEntertainmentSource ? 'Entertainment' : cls.category;
+    if (finalCategory === 'Entertainment' && !isLocalEntertainment(`${title} ${snippet ?? ''}`)) {
+      continue;
+    }
 
     out.push({
       sourceId: source.id,
@@ -110,7 +115,7 @@ export async function normalizeItems(
       videoUrl,
       isVideoOnlySource: videoOnly,
       publishedAt,
-      category: isEntertainmentSource ? 'Entertainment' : cls.category,
+      category: finalCategory,
       parish: cls.parish,
       isGovProgram: isEntertainmentSource ? false : cls.isGovProgram,
     });

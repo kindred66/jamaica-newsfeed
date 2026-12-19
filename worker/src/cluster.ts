@@ -67,6 +67,14 @@ export function getPublisherGroup(input: {
   ) {
     return 'gleaner_company';
   }
+  if (
+    slug === 'observer' ||
+    slug === 'observer-ent' ||
+    slug === 'observer-yt' ||
+    url.includes('jamaicaobserver.com')
+  ) {
+    return 'observer_group';
+  }
   return slug || input.sourceId || 'unknown';
 }
 

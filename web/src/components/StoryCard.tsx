@@ -27,6 +27,7 @@ const SHORT_OUTLET_NAME: Record<string, string> = {
   tvj: 'TVJ',
   'tvj-yt': 'TVJ Video',
   observer: 'Observer',
+  'observer-ent': 'Observer',
   'observer-yt': 'Observer Video',
   'gleaner-yt': 'Gleaner Video',
   'gleaner-ent': 'Jamaica Gleaner',
@@ -54,6 +55,14 @@ function getPublisherGroup(slug?: string | null, url?: string | null, fallbackId
     u.includes('jamaica-star.com')
   ) {
     return 'gleaner_company';
+  }
+  if (
+    s === 'observer' ||
+    s === 'observer-ent' ||
+    s === 'observer-yt' ||
+    u.includes('jamaicaobserver.com')
+  ) {
+    return 'observer_group';
   }
   return s || fallbackId || 'unknown';
 }

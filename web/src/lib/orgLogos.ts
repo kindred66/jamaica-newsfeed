@@ -14,6 +14,7 @@ const ORG_BRANDS: Record<string, OrgBrand> = {
   tvj: { short: 'TVJ', domain: 'televisionjamaica.com' },
   'tvj-yt': { short: 'TVJ', domain: 'televisionjamaica.com' },
   observer: { short: 'Observer', domain: 'jamaicaobserver.com' },
+  'observer-ent': { short: 'Observer', domain: 'jamaicaobserver.com' },
   'observer-yt': { short: 'Observer', domain: 'jamaicaobserver.com' },
   'gleaner-yt': { short: 'Gleaner', domain: 'jamaica-gleaner.com' },
   'gleaner-ent': { short: 'Jamaica Gleaner', domain: 'jamaica-gleaner.com' },
