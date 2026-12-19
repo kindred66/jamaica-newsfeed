@@ -250,11 +250,11 @@ export function NewsFeedClient({
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               {/* Official My Jamaica News Feed Logo */}
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-visible sm:h-11 sm:w-11">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-white/10 sm:h-11 sm:w-11">
                 <img
                   src="/logo-icon.png"
                   alt="My Jamaica News Feed logo"
-                  className="h-full w-full scale-125 object-contain"
+                  className="h-full w-full scale-110 object-cover"
                 />
               </div>
               <div className="min-w-0">
