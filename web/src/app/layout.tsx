@@ -12,10 +12,31 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.myjamaicanewsfeed.com';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
   description:
     'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed. Free to read with direct outlet attribution.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    url: SITE_URL,
+    siteName: 'My Jamaica News Feed',
+    title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
+    description:
+      'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed. Free to read with direct outlet attribution.',
+    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'My Jamaica News Feed' }],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
+    description:
+      'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed.',
+  },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,

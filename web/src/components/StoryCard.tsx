@@ -104,7 +104,7 @@ export function StoryCard({
     const sourceLines = cluster.articles
       .map((a) => `• ${SHORT_OUTLET_NAME[a.source?.slug ?? ''] ?? a.source?.name ?? 'Source'}: ${a.canonical_url}`)
       .join('\n');
-    const brief = `${cluster.neutral_headline}\n\n${sourceLines}\n\nVia My Jamaica News Feed: https://jamaica-newsfeed.vercel.app/`;
+    const brief = `${cluster.neutral_headline}\n\n${sourceLines}\n\nVia My Jamaica News Feed: https://www.myjamaicanewsfeed.com/`;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {

@@ -468,12 +468,30 @@ export function NewsFeedClient({
         )}
 
         {/* Minimal Footer */}
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-3 text-center text-xs text-zinc-500">
+        <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-3 text-center text-xs text-zinc-500">
           <Link
             href="/feedback"
             className="font-medium text-[#FED100]/90 underline-offset-4 hover:text-[#FED100] hover:underline"
           >
             Beta Feedback
+          </Link>
+          <span aria-hidden="true" className="text-zinc-700">
+            •
+          </span>
+          <Link href="/about" className="underline-offset-4 hover:text-zinc-300 hover:underline">
+            About
+          </Link>
+          <span aria-hidden="true" className="text-zinc-700">
+            •
+          </span>
+          <Link href="/privacy" className="underline-offset-4 hover:text-zinc-300 hover:underline">
+            Privacy
+          </Link>
+          <span aria-hidden="true" className="text-zinc-700">
+            •
+          </span>
+          <Link href="/terms" className="underline-offset-4 hover:text-zinc-300 hover:underline">
+            Terms
           </Link>
           <span aria-hidden="true" className="text-zinc-700">
             •
