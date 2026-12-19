@@ -29,13 +29,14 @@ export const metadata: Metadata = {
     title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
     description:
       'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed. Free to read with direct outlet attribution.',
-    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'My Jamaica News Feed' }],
+    images: [{ url: '/logo-icon.png', width: 2048, height: 2048, alt: 'My Jamaica News Feed' }],
   },
   twitter: {
     card: 'summary',
     title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
     description:
       'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed.',
+    images: ['/logo-icon.png'],
   },
   manifest: '/manifest.json',
   appleWebApp: {
@@ -44,11 +45,8 @@ export const metadata: Metadata = {
     title: 'My Jamaica News Feed',
   },
   icons: {
-    icon: [
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-    ],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    icon: [{ url: '/logo-icon.png', type: 'image/png' }],
+    apple: [{ url: '/logo-icon.png', type: 'image/png' }],
   },
 };
 

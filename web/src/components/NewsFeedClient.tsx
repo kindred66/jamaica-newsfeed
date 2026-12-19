@@ -240,14 +240,12 @@ export function NewsFeedClient({
         <div className="mx-auto max-w-2xl px-4 pb-3 pt-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              {/* Jamaican Flag */}
-              <div className="relative h-9 w-12 shrink-0 overflow-hidden rounded-xl bg-[#009B3A] shadow-lg shadow-[#009B3A]/20 ring-1 ring-white/15">
-                <svg aria-hidden="true" viewBox="0 0 48 36" className="h-full w-full">
-                  <polygon points="0,0 20,18 0,36" fill="#060708" />
-                  <polygon points="48,0 28,18 48,36" fill="#060708" />
-                  <path d="M0 0 L48 36 M48 0 L0 36" stroke="#FED100" strokeWidth="5.5" />
-                </svg>
-              </div>
+              {/* Official My Jamaica News Feed Logo */}
+              <img
+                src="/logo-icon.png"
+                alt="My Jamaica News Feed logo"
+                className="h-10 w-10 shrink-0 object-contain"
+              />
               <div>
                 <h1 className="text-lg font-bold tracking-tight text-white">
                   My Jamaica News Feed

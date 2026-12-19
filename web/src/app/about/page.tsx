@@ -21,6 +21,14 @@ export default function AboutPage() {
       </div>
 
       <article className="space-y-5 rounded-3xl border border-white/[0.08] bg-white/[0.035] p-6 backdrop-blur-md sm:p-8">
+        <div className="flex justify-center border-b border-white/[0.08] pb-5">
+          <img
+            src="/logo-full.png"
+            alt="My Jamaica News Feed — Independent News & Gov Alerts"
+            className="h-40 w-auto object-contain sm:h-48"
+          />
+        </div>
+
         <header className="space-y-2 border-b border-white/[0.08] pb-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#FED100]">
             Editorial Policy
