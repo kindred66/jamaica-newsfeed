@@ -265,7 +265,7 @@ export function NewsFeedClient({
                   {isOffline ? (
                     <span className="text-amber-300">Offline mode · showing cached headlines</span>
                   ) : (
-                    'Your Unbiased • Multi-source news'
+                    'Your Unbiased • Multi-Source News'
                   )}
                 </p>
               </div>
