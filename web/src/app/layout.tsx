@@ -45,8 +45,8 @@ export const metadata: Metadata = {
     title: 'My Jamaica News Feed',
   },
   icons: {
-    icon: [{ url: '/logo-icon.png', type: 'image/png' }],
-    apple: [{ url: '/logo-icon.png', type: 'image/png' }],
+    icon: [{ url: '/favicon.png', type: 'image/png' }],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
