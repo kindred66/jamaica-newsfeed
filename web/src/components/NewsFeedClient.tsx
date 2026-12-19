@@ -239,32 +239,33 @@ export function NewsFeedClient({
         />
         <div className="mx-auto max-w-2xl px-4 pb-2.5 pt-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               {/* Official My Jamaica News Feed Logo */}
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-visible sm:h-14 sm:w-14">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-visible sm:h-11 sm:w-11">
                 <img
                   src="/logo-icon.png"
                   alt="My Jamaica News Feed logo"
                   className="h-full w-full scale-125 object-contain"
                 />
               </div>
-              <div>
-                <h1 className="text-lg font-bold tracking-tight text-white">
+              <div className="min-w-0">
+                <h1 className="whitespace-nowrap text-base font-bold leading-tight tracking-tight text-white sm:text-lg">
                   My Jamaica News Feed
                 </h1>
-                <p className="text-[11px] font-medium text-zinc-400">
+                <p className="truncate text-[11px] font-medium leading-tight text-zinc-400 sm:text-xs">
                   {isOffline ? (
                     <span className="text-amber-300">Offline mode · showing cached headlines</span>
                   ) : (
                     <>
-                      Multi-source news · <span className="text-[#FED100]">Zero paywalls</span> · Gov alerts
+                      <span className="hidden sm:inline">Multi-source news · </span>
+                      <span className="text-[#FED100]">Zero paywalls</span> · Gov alerts
                     </>
                   )}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               <PushOptIn />
               <button
                 type="button"
@@ -526,7 +527,7 @@ export function NewsFeedClient({
           {(
             [
               { id: 'all', label: 'Feed', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6' },
-              { id: 'gov', label: 'Gov Alerts', icon: 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+              { id: 'gov', label: 'Alerts', icon: 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
               { id: 'parishes', label: 'Parishes', icon: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z' },
               { id: 'saved', label: 'Saved', icon: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z' },
             ] as const
@@ -539,8 +540,8 @@ export function NewsFeedClient({
                 onClick={() => setActiveTab(item.id)}
                 className={
                   active
-                    ? 'flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-4 py-2 text-xs font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition'
-                    : 'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.08] hover:text-white'
+                    ? 'flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3 py-2 text-[11px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition sm:gap-1.5 sm:px-4 sm:text-xs'
+                    : 'flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[11px] font-medium text-zinc-400 transition hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-xs'
                 }
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
