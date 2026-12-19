@@ -55,11 +55,21 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   const nowIso = now.toISOString();
   const windowHours = Math.max(1, Number(env.CLUSTER_WINDOW_HOURS ?? '36') || 36);
   const maxItems = Math.max(1, Number(env.MAX_ITEMS_PER_SOURCE ?? '30') || 30);
-  const maxRewrites = Math.max(0, Number(env.MAX_GEMINI_REWRITES ?? '6') || 6);
+  const maxRewrites = Math.min(2, Math.max(0, Number(env.MAX_GEMINI_REWRITES ?? '6') || 6));
   const sinceIso = new Date(now.getTime() - windowHours * 3_600_000).toISOString();
 
+  const byOldestPoll = (a: { slug: string; last_polled_at?: string | null }, b: { slug: string; last_polled_at?: string | null }) => {
+    if (!a.last_polled_at && !b.last_polled_at) return a.slug.localeCompare(b.slug);
+    if (!a.last_polled_at) return -1;
+    if (!b.last_polled_at) return 1;
+    return a.last_polled_at.localeCompare(b.last_polled_at);
+  };
+
   const allSources = await getActiveSources(db);
-  const coreSources = allSources.filter((s) => (s.poll_interval_minutes ?? 15) <= 15);
+  const coreSources = allSources
+    .filter((s) => (s.poll_interval_minutes ?? 15) <= 15)
+    .sort(byOldestPoll)
+    .slice(0, 8);
   const dueSecondary = allSources
     .filter((s) => {
       const interval = s.poll_interval_minutes ?? 15;
@@ -67,13 +77,8 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
       if (!s.last_polled_at) return true;
       return now.getTime() - new Date(s.last_polled_at).getTime() >= interval * 60_000;
     })
-    .sort((a, b) => {
-      if (!a.last_polled_at && !b.last_polled_at) return a.slug.localeCompare(b.slug);
-      if (!a.last_polled_at) return -1;
-      if (!b.last_polled_at) return 1;
-      return a.last_polled_at.localeCompare(b.last_polled_at);
-    })
-    .slice(0, Math.max(2, 14 - coreSources.length)); // Cap total sources per run to stay well within Cloudflare free-tier 50-subrequest limit.
+    .sort(byOldestPoll)
+    .slice(0, 2); // Hard cap at 10 total sources per run to stay well within Cloudflare free-tier 50-subrequest limit.
 
   const sources = [...coreSources, ...dueSecondary];
   const states: SourceFetchState[] = [];
@@ -142,8 +147,8 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   let notificationsSent = 0;
 
   if (freshCandidates.length > 0) {
-    // Open Graph / HTML media fallback for fresh articles missing a thumbnail or video (capped at 4 per run).
-    const needMedia = freshCandidates.filter((c) => !c.imageUrl || !c.videoUrl).slice(0, 4);
+    // Open Graph / HTML media fallback for fresh articles missing a thumbnail or video (capped at 3 per run).
+    const needMedia = freshCandidates.filter((c) => !c.imageUrl || !c.videoUrl).slice(0, 3);
     await Promise.all(
       needMedia.map(async (c) => {
         const media = await fetchArticleMedia(c.canonicalUrl);
