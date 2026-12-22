@@ -59,6 +59,18 @@ const RULES: Rule[] = [
       'movie', 'film', 'cinema', 'stage show', 'celebrity', 'pageant', 'miss jamaica', 'miss world',
     ]),
   },
+  {
+    category: "Regional & Int'l",
+    terms: w([
+      'caricom', 'trinidad', 'tobago', 'barbados', 'guyana', 'haiti', 'cuba', 'bahamas', 'grenada',
+      'st\\.? lucia', 'saint lucia', 'st\\.? vincent', 'antigua', 'barbuda', 'dominica', 'belize',
+      'suriname', 'cayman', 'turks and caicos', 'bermuda', 'oecs', 'ccj', 'caribbean', 'regional',
+      'united nations', 'white house', 'pentagon', 'state department', 'us visa', 'visa', 'immigration',
+      'deportation', 'diaspora', 'canada', 'toronto', 'ottawa', 'united kingdom', 'britain', 'london',
+      'europe', 'european union', 'china', 'russia', 'ukraine', 'gaza', 'israel', 'middle east',
+      'international', 'global', 'trump', 'biden',
+    ]),
+  },
 ];
 
 /** Terms that indicate a public programme, opportunity or official notice. */
@@ -87,6 +99,7 @@ const FEED_CATEGORY_HINTS: Array<[RegExp, Rule['category']]> = [
   [/\b(crime|court|justice|police)\b/i, 'Crime & Courts'],
   [/\b(weather|hurricane|disaster)\b/i, 'Weather & Disaster'],
   [/\bentertainment\b/i, 'Entertainment'],
+  [/\b(regional|caribbean|world|international)\b/i, "Regional & Int'l"],
 ];
 
 function countMatches(re: RegExp, text: string): number {

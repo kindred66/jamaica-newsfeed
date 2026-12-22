@@ -28,6 +28,13 @@ import { FeedbackModal } from './FeedbackModal';
 
 type NavTab = 'all' | 'gov' | 'parishes' | 'saved';
 
+const DEFERRED_CATEGORIES = new Set<string>(['Entertainment', "Regional & Int'l"]);
+
+function isVisibleInMainFeed(cluster: StoryClusterItem): boolean {
+  if (!DEFERRED_CATEGORIES.has(cluster.category)) return true;
+  return cluster.source_count >= 2;
+}
+
 interface NewsFeedClientProps {
   initialClusters: StoryClusterItem[];
   ads: Partial<Record<AdSlotName, AdPlacement>>;
@@ -132,7 +139,7 @@ export function NewsFeedClient({
   }, [clusters, prefs]);
 
   const newsClusters = useMemo(
-    () => visibleClusters.filter((c) => c.category !== 'Entertainment'),
+    () => visibleClusters.filter(isVisibleInMainFeed),
     [visibleClusters],
   );
 
@@ -170,7 +177,7 @@ export function NewsFeedClient({
 
     return visibleClusters.filter((cluster) => {
       if (activeTab === 'gov') {
-        if (!cluster.is_gov_program || cluster.category === 'Entertainment') return false;
+        if (!cluster.is_gov_program || DEFERRED_CATEGORIES.has(cluster.category)) return false;
       }
       if (activeTab === 'saved' && !savedSet.has(cluster.id)) return false;
 
@@ -184,7 +191,7 @@ export function NewsFeedClient({
 
       if (activeTab === 'all') {
         if (selectedCategory === 'All') {
-          if (!q && cluster.category === 'Entertainment') return false;
+          if (!q && !isVisibleInMainFeed(cluster)) return false;
         } else if (selectedCategory === 'Videos') {
           if (!cluster.has_video && !cluster.video_url) return false;
         } else if (selectedCategory === 'Gov Programs & Public Notices') {

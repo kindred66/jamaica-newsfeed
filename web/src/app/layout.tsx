@@ -17,8 +17,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.myjamaicanewsf
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
-  description:
-    'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed. Free to read with direct outlet attribution.',
+  description: 'Your Unbiased • Jamaican • Multi-Source News Feed',
   alternates: {
     canonical: '/',
   },
@@ -27,15 +26,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: 'My Jamaica News Feed',
     title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
-    description:
-      'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed. Free to read with direct outlet attribution.',
+    description: 'Your Unbiased • Jamaican • Multi-Source News Feed',
     images: [{ url: '/logo-icon.png', width: 2048, height: 2048, alt: 'My Jamaica News Feed' }],
   },
   twitter: {
     card: 'summary',
     title: 'My Jamaica News Feed — Unbiased News & Gov Program Alerts',
-    description:
-      'Neutral, multi-source Jamaican news aggregator and Government Program & Public Notice alert feed.',
+    description: 'Your Unbiased • Jamaican • Multi-Source News Feed',
     images: ['/logo-icon.png'],
   },
   manifest: '/manifest.json',

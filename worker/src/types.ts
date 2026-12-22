@@ -51,6 +51,7 @@ export const CATEGORIES = [
   'Weather & Disaster',
   'Sports',
   'Entertainment',
+  "Regional & Int'l",
   'General',
 ] as const;
 

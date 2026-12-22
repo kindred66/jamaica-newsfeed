@@ -58,6 +58,7 @@ export const FEED_CATEGORIES = [
   'Weather & Disaster',
   'Sports',
   'Entertainment',
+  "Regional & Int'l",
 ] as const;
 
 export type FeedCategoryFilter = (typeof FEED_CATEGORIES)[number];

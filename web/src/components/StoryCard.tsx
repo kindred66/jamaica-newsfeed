@@ -14,6 +14,7 @@ const CATEGORY_STYLE: Record<string, string> = {
   'Weather & Disaster': 'bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30',
   Sports: 'bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30',
   Entertainment: 'bg-fuchsia-500/15 text-fuchsia-300 ring-1 ring-fuchsia-500/30',
+  "Regional & Int'l": 'bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-500/30',
   General: 'bg-white/[0.08] text-zinc-300 ring-1 ring-white/10',
 };
 
