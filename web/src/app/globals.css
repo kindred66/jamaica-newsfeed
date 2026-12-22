@@ -56,3 +56,67 @@ body {
 .ticker-wrap:focus-within .animate-ticker {
   animation-play-state: paused;
 }
+
+@keyframes splash-swoop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes splash-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-slide-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes splash-fade-out {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.splash-overlay {
+  animation: splash-fade-out 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-logo {
+  animation: splash-swoop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-glow {
+  animation: splash-swoop 0.6s ease-out both;
+}
+
+.splash-title {
+  animation: splash-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.splash-tagline {
+  animation: splash-slide-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
