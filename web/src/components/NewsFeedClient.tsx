@@ -498,6 +498,12 @@ export function NewsFeedClient({
           <span aria-hidden="true" className="text-zinc-700">
             •
           </span>
+          <Link href="/get-app" className="underline-offset-4 hover:text-[#FED100] hover:underline">
+            Get App
+          </Link>
+          <span aria-hidden="true" className="text-zinc-700">
+            •
+          </span>
           <Link href="/about" className="underline-offset-4 hover:text-zinc-300 hover:underline">
             About
           </Link>
