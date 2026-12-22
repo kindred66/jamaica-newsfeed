@@ -25,6 +25,7 @@ import { EmergencyAlertStrip } from './EmergencyAlertStrip';
 import { TopFiveDigest } from './TopFiveDigest';
 import { PreferencesDrawer } from './PreferencesDrawer';
 import { FeedbackModal } from './FeedbackModal';
+import { WhatsAppChannelCta } from './WhatsAppChannelCta';
 
 type NavTab = 'all' | 'gov' | 'parishes' | 'saved';
 
@@ -390,6 +391,7 @@ export function NewsFeedClient({
         {showDigestAndTrending && (
           <>
             <TopFiveDigest clusters={newsClusters} />
+            <WhatsAppChannelCta variant="banner" />
             <TrendingStrip clusters={trendingClusters} />
           </>
         )}
@@ -483,6 +485,10 @@ export function NewsFeedClient({
 
         {/* Minimal Footer */}
         <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-3 text-center text-xs text-zinc-500">
+          <WhatsAppChannelCta variant="footer" />
+          <span aria-hidden="true" className="text-zinc-700">
+            •
+          </span>
           <Link
             href="/feedback"
             className="font-medium text-[#FED100]/90 underline-offset-4 hover:text-[#FED100] hover:underline"
