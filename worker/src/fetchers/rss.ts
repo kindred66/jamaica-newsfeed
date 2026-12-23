@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { RawItem } from '../types';
-import { cleanTitle } from '../lib/text';
+import { cleanSnippet, cleanTitle, isDuplicateOfTitle } from '../lib/text';
 import { normalizeImageUrl, normalizeVideoUrl } from '../lib/image';
 import { looksLikeHtmlDocument } from './http';
 
@@ -177,12 +177,16 @@ export function parseFeed(xml: string): RawItem[] {
     const ytVideoId = text(item['yt:videoId']).trim();
     const contentEncoded = text(item['content:encoded']);
     const description = text(item.description);
-    const snippetHtml =
-      description ||
-      text(item.summary) ||
-      contentEncoded ||
-      text(item.content) ||
-      text(mediaGroup?.['media:description']);
+    const summaryText = text(item.summary);
+    const contentText = text(item.content);
+    const mediaDesc = text(mediaGroup?.['media:description']);
+
+    const candidates = [description, summaryText, contentEncoded, contentText, mediaDesc].filter(Boolean);
+    const nonDuplicate = candidates.find((c) => {
+      const cleaned = cleanSnippet(c, 300);
+      return Boolean(cleaned) && !isDuplicateOfTitle(title, cleaned!);
+    });
+    const snippetHtml = nonDuplicate ?? candidates[0] ?? '';
 
     let imageUrl = extractImage(item, contentEncoded, description || text(item.content), url);
     if (!imageUrl && mediaGroup) {

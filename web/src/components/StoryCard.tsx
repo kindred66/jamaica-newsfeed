@@ -123,13 +123,16 @@ export function StoryCard({
   const isJcfAlert =
     cluster.articles.some((a) => a.source?.slug === 'jcf' || a.source?.slug === 'jcf-missing') ||
     /\b(missing person|wanted|ananda alert|seek witness)\b/i.test(cluster.neutral_headline);
-  const cleanSummary =
-    cluster.neutral_summary &&
-    !/(?:PR_\s*[A-Za-z0-9_-]*|[A-Za-z0-9_-]+_Updated\b|\.pdf(?:\b|$)|^this is the official youtube channel\b)/i.test(
-      cluster.neutral_summary,
-    )
-      ? cluster.neutral_summary
-      : null;
+  const cleanSummary = (() => {
+    const raw = cluster.neutral_summary?.trim();
+    if (!raw) return null;
+    if (/(?:PR_\s*[A-Za-z0-9_-]*|[A-Za-z0-9_-]+_Updated\b|\.pdf(?:\b|$)|^this is the official youtube channel\b)/i.test(raw)) {
+      return null;
+    }
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (norm(raw) === norm(cluster.neutral_headline)) return null;
+    return raw;
+  })();
 
   const handleShare = async () => {
     const sourceLines = cluster.articles

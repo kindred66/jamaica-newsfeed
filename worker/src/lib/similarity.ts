@@ -5,6 +5,7 @@ const STOPWORDS = new Set(
     'this that these those it its he she they them his her their our we you i not no yes so than then ' +
     'says said say tells told new news update updates latest breaking watch video photos live report reports ' +
     'jamaica jamaican jamaicans ja jm also more up down out off just via while who what when where why how ' +
+    'festive season holiday holidays tips precautionary ' +
     'mr mrs ms dr ' +
     'monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun ' +
     'january february march april may june july august september october november december ' +

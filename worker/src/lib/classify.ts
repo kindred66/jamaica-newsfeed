@@ -92,6 +92,18 @@ const GOV_ENTITY_TERMS = w([
 
 const STRONG_NOTICE = /\b(?:public notice|official notice|notice to the public|applications? (?:now )?open|apply now|call for applications)\b/i;
 
+const LIFESTYLE_HOLIDAY_RE =
+  /\b(?:25\s+days\s+of\s+christmas|christmas\s+(?:traditions?|songs?|lyrics|music|shopping|market|cheer|open|eve)|festive\s+season|holiday\s+season|what\s+do\s+jamaicans\s+love\s+most)\b/i;
+
+const SAFETY_ADVISORY_RE =
+  /\b(?:fire\s+safety|fire\s+brigade|jfb|unsafe\s+(?:christmas\s+)?toys?|christmas\s+lights?|lithium\s+batter(?:y|ies)|unattended\s+cooking|precautionary\s+tips?|exercise\s+caution|consumer\s+alert|road\s+safety|pedestrians?\s+to\s+exercise\s+caution)\b/i;
+
+const HARD_CRIME_RE =
+  /\b(?:murder(?:s|ed)?|shot|shootings?|gunm[ae]n|arrest(?:s|ed)?|charged|convicted|sentenced|trial|robbery|robbed|stabb(?:ed|ing)|homicides?|lottery\s+scam\w*|firearms?|ammunition|indecom|moca|extradit\w*|abduct\w*|rape|slain|manhunt)\b/i;
+
+const REAL_PROGRAMME_RE =
+  /\b(?:grants?|scholarships?|bursar(?:y|ies)|stipends?|subsid(?:y|ies)|applications?\s+(?:now\s+)?open|apply\s+now|call\s+for\s+applications|public\s+notice|official\s+notice|notice\s+to\s+the\s+public|loans?\s+scheme|training\s+opportunit\w*|vacanc(?:y|ies)|nht|heart(?:\/|\s)nsta|heart\s+trust|nis|jsif|back-to-school|free\s+(?:training|tuition|clinic|screening))\b/i;
+
 const FEED_CATEGORY_HINTS: Array<[RegExp, Rule['category']]> = [
   [/\bsports?\b/i, 'Sports'],
   [/\bpolitic/i, 'Politics'],
@@ -148,11 +160,27 @@ export function classifyArticle(input: {
   // PATH (Programme of Advancement Through Health and Education) is matched case-sensitively
   // so the everyday word "path" does not trigger it.
   const mentionsPath = /\bPATH\b/.test(body);
+  const hasRealProgramme = mentionsPath || REAL_PROGRAMME_RE.test(body);
   const hasProgramme = mentionsPath || countMatches(PROGRAMME_TERMS, body) > 0;
   const hasGovEntity = mentionsPath || countMatches(GOV_ENTITY_TERMS, body) > 0;
-  const isGovProgram = input.isOfficialGovSource
-    ? hasProgramme || hasGovEntity
-    : STRONG_NOTICE.test(body) || (hasProgramme && hasGovEntity);
+  const isSafetyAdvisory = SAFETY_ADVISORY_RE.test(body);
+  const isLifestyleHoliday = LIFESTYLE_HOLIDAY_RE.test(title);
+
+  // Lifestyle/holiday features and general safety tips should not be tagged Crime & Courts
+  // on loose matches like "police" or "warnings".
+  if (best === 'Crime & Courts' && (isLifestyleHoliday || (isSafetyAdvisory && !HARD_CRIME_RE.test(body)))) {
+    best = 'General';
+    bestScore = 0;
+  }
+
+  // Official gov sources (like JIS) publish general safety tips and community events too;
+  // only flag as Gov Program when there is an actual programme/grant/public-notice signal.
+  const isGovProgram =
+    isSafetyAdvisory && !hasRealProgramme && !STRONG_NOTICE.test(body)
+      ? false
+      : input.isOfficialGovSource
+        ? hasRealProgramme || (hasProgramme && hasGovEntity)
+        : STRONG_NOTICE.test(body) || (hasRealProgramme && hasGovEntity);
 
   let category: Category = best;
   if (isGovProgram && best !== 'Weather & Disaster') {

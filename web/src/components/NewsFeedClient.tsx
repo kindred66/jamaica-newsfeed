@@ -17,6 +17,8 @@ import {
   type UserPreferences,
 } from '@/lib/preferences';
 import { StoryCard } from './StoryCard';
+import { ArticleThumbnail } from './ArticleThumbnail';
+import { formatRelativeJamaica } from '@/lib/time';
 import { AdSlot } from './AdSlot';
 import { PushOptIn } from './PushOptIn';
 import { TrendingStrip } from './TrendingStrip';
@@ -451,6 +453,127 @@ export function NewsFeedClient({
                   : 'Try clearing your search or checking your muted categories/outlets in Preferences.'}
             </p>
           </div>
+        ) : showDigestAndTrending ? (
+          (() => {
+            const multiSource = filteredClusters.filter(
+              (c) => c.articles.length >= 2 || c.source_count >= 2,
+            );
+            const latestWire = filteredClusters.filter(
+              (c) => c.articles.length < 2 && c.source_count < 2,
+            );
+            return (
+              <div className="space-y-6">
+                {multiSource.length > 0 && (
+                  <section aria-label="Multi-Source Coverage" className="space-y-3.5">
+                    <div className="flex items-center justify-between px-1">
+                      <h2 className="text-xs font-bold uppercase tracking-wider text-[#FED100]">
+                        Multi-Source Coverage
+                      </h2>
+                      <span className="rounded-full bg-[#009B3A]/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 ring-1 ring-[#009B3A]/40">
+                        {multiSource.length} stories
+                      </span>
+                    </div>
+                    {multiSource.map((cluster, idx) => (
+                      <Fragment key={cluster.id}>
+                        <StoryCard
+                          cluster={cluster}
+                          totalSources={totalSources}
+                          saved={savedIds.includes(cluster.id)}
+                          onToggleSave={toggleSave}
+                        />
+                        {(idx + 1) % 6 === 0 && <AdSlot slot="feed_native" ads={ads} />}
+                      </Fragment>
+                    ))}
+                  </section>
+                )}
+
+                {latestWire.length > 0 && (
+                  <section aria-label="Latest Wire" className="space-y-2.5">
+                    <div className="flex items-center justify-between px-1">
+                      <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                        Latest Wire
+                      </h2>
+                      <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-zinc-400 ring-1 ring-white/10">
+                        {latestWire.length} single-source
+                      </span>
+                    </div>
+                    <div className="divide-y divide-white/[0.06] overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-md">
+                      {latestWire.map((cluster) => {
+                        const lead = cluster.articles[0];
+                        const leadSlug = lead?.source?.slug ?? '';
+                        const leadLabel = lead?.source?.name ?? leadSlug ?? 'Source';
+                        const thumb =
+                          cluster.articles.find(
+                            (a) => Boolean(a.image_url) && !a.video_url && !a.source?.slug?.endsWith('-yt'),
+                          )?.image_url ??
+                          cluster.image_url ??
+                          lead?.image_url ??
+                          null;
+                        const saved = savedIds.includes(cluster.id);
+                        return (
+                          <article
+                            key={cluster.id}
+                            className="flex items-center gap-3 p-3.5 transition hover:bg-white/[0.04] sm:px-4"
+                          >
+                            <ArticleThumbnail
+                              src={thumb}
+                              sourceSlug={leadSlug}
+                              sourceLabel={leadLabel}
+                              articleUrl={lead?.canonical_url}
+                              variant="wire"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span className="rounded-full bg-white/[0.08] px-2 py-0.5 font-semibold text-zinc-300">
+                                  {cluster.category}
+                                </span>
+                                <span className="font-semibold text-[#FED100]">{leadLabel}</span>
+                                <span className="text-zinc-500">•</span>
+                                <time
+                                  dateTime={cluster.last_updated_at}
+                                  className="text-zinc-400"
+                                >
+                                  {formatRelativeJamaica(cluster.last_updated_at)}
+                                </time>
+                              </div>
+                              {lead?.canonical_url ? (
+                                <a
+                                  href={lead.canonical_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="line-clamp-2 text-sm font-semibold leading-snug text-white transition hover:text-[#FED100]"
+                                >
+                                  {cluster.neutral_headline}
+                                </a>
+                              ) : (
+                                <p className="line-clamp-2 text-sm font-semibold leading-snug text-white">
+                                  {cluster.neutral_headline}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleSave(cluster.id)}
+                              aria-label={saved ? 'Remove bookmark' : 'Save story'}
+                              className={
+                                saved
+                                  ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40'
+                                  : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05] text-zinc-400 ring-1 ring-white/10 hover:bg-white/10 hover:text-zinc-200'
+                              }
+                            >
+                              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                              </svg>
+                            </button>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+              </div>
+            );
+          })()
         ) : (
           <div className="space-y-3.5">
             {filteredClusters.map((cluster, idx) => (

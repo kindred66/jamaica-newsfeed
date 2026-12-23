@@ -266,7 +266,7 @@ export function recomputeCluster(cluster: WorkingCluster): void {
     cluster.headline = neutralHeadlineFor(titles);
     const rep = headlinePool[pickRepresentativeIndex(titles)];
     const withSnippet = rep?.snippet ? rep : headlinePool.find((m) => m.snippet);
-    cluster.summary = neutralSummaryFrom(withSnippet?.snippet ?? null) ?? cluster.summary;
+    cluster.summary = neutralSummaryFrom(withSnippet?.snippet ?? null, cluster.headline) ?? cluster.summary;
   }
   cluster.category = majorityCategory(cluster) as Category;
   cluster.isGovProgram = cluster.isGovProgram || cluster.members.some((m) => m.isGovProgram);

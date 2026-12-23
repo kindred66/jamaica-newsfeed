@@ -79,7 +79,7 @@ export async function normalizeItems(
     if (source.slug === 'jcf-missing' && title && !/^missing\s+person\b/i.test(title)) {
       title = `Missing Person: ${title}`;
     }
-    const snippet = cleanSnippet(item.snippet);
+    const snippet = cleanSnippet(item.snippet, 300, title);
     if (title.length < 8 || isJunkHeadline(title, snippet)) continue;
     if (videoOnly && isPromotionalVideo(title, snippet)) continue;
 

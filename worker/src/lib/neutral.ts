@@ -1,5 +1,10 @@
 import { fingerprint, similarity } from './similarity';
-import { isFilenameSummary } from './text';
+import {
+  fixCommonTextGlitches,
+  isDuplicateOfTitle,
+  isFilenameSummary,
+  truncateAtWordBoundary,
+} from './text';
 
 const OUTLET_NAMES =
   'Jamaica Observer|Observer|Nationwide 90 ?FM|Nationwide News(?:net)?|Nationwide|CVM ?TV|CVM|TVJ|Television Jamaica|JIS|Jamaica Information Service|Western Mirror|RJR(?: News)?|Radio Jamaica(?: News)?|Gleaner|Loop(?: Jamaica| News)?';
@@ -43,6 +48,7 @@ export function neutralizeHeadline(raw: string): string {
   h = h.replace(/!+/g, '').replace(/\?{2,}/g, '?').replace(/\.{2,}$/, '');
   h = h.replace(/^["\u201C\u201D']+|["\u201C\u201D']+$/g, '');
   if (isMostlyUppercase(h)) h = toSentenceCase(h);
+  h = fixCommonTextGlitches(h);
   h = h.replace(/\s+([,.;:?])/g, '$1').replace(/\s+/g, ' ').trim();
   if (h.length > 0) h = h.charAt(0).toUpperCase() + h.slice(1);
   return h || raw.trim();
@@ -80,15 +86,15 @@ export function neutralHeadlineFor(titles: string[]): string {
   return neutralizeHeadline(titles[idx] ?? titles[0] ?? '');
 }
 
-/** First one or two sentences of a snippet, capped at ~280 chars. */
-export function neutralSummaryFrom(snippet: string | null): string | null {
+/** First one or two sentences of a snippet, capped at ~280 chars without mid-word cuts. */
+export function neutralSummaryFrom(snippet: string | null, headline?: string | null): string | null {
   if (!snippet || isFilenameSummary(snippet)) return null;
-  const sentences = snippet.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [snippet];
-  let out = '';
-  for (const s of sentences) {
-    if ((out + s).length > 280) break;
-    out += s;
-  }
-  out = (out || snippet.slice(0, 277)).trim();
-  return out.replace(/!+/g, '.').replace(SENSATIONAL, '');
+  const cleaned = fixCommonTextGlitches(snippet)
+    .replace(/!+/g, '.')
+    .replace(SENSATIONAL, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return null;
+  if (headline && isDuplicateOfTitle(headline, cleaned)) return null;
+  return truncateAtWordBoundary(cleaned, 280);
 }

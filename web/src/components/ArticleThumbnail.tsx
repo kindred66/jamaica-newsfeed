@@ -8,7 +8,7 @@ interface ArticleThumbnailProps {
   sourceSlug?: string;
   sourceLabel?: string;
   articleUrl?: string;
-  variant?: 'card' | 'trending';
+  variant?: 'card' | 'trending' | 'wire';
 }
 
 export function ArticleThumbnail({
@@ -24,7 +24,9 @@ export function ArticleThumbnail({
   const sizeClass =
     variant === 'trending'
       ? 'mb-3 h-32 w-full rounded-2xl'
-      : 'h-20 w-20 shrink-0 rounded-2xl sm:h-24 sm:w-24';
+      : variant === 'wire'
+        ? 'h-14 w-14 shrink-0 rounded-xl'
+        : 'h-20 w-20 shrink-0 rounded-2xl sm:h-24 sm:w-24';
 
   if (src && !failed) {
     return (
@@ -40,31 +42,16 @@ export function ArticleThumbnail({
     );
   }
 
-  const { logoUrl, shortLabel, isFullLogo } = getOrgLogo(sourceSlug, articleUrl, sourceLabel);
+  const { logoUrl, shortLabel } = getOrgLogo(sourceSlug, articleUrl, sourceLabel);
   const label = sourceLabel || shortLabel;
 
-  if (isFullLogo && logoUrl && !logoFailed) {
-    return (
-      <div
-        aria-hidden="true"
-        className={`${sizeClass} flex items-center justify-center overflow-hidden bg-white p-2 ring-1 ring-white/15`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={logoUrl}
-          alt=""
-          loading="lazy"
-          onError={() => setLogoFailed(true)}
-          className="h-full w-full object-contain"
-        />
-      </div>
-    );
-  }
+  const iconSize =
+    variant === 'wire' ? 'h-7 w-7 rounded-lg p-1' : 'h-9 w-9 rounded-xl p-1.5 sm:h-10 sm:w-10';
 
   return (
     <div
       aria-hidden="true"
-      className={`${sizeClass} flex flex-col items-center justify-center gap-1.5 overflow-hidden bg-gradient-to-br from-[#009B3A]/20 via-[#0d1410] to-[#FED100]/15 p-2 text-center ring-1 ring-white/10`}
+      className={`${sizeClass} flex flex-col items-center justify-center gap-1 overflow-hidden bg-gradient-to-br from-[#009B3A]/20 via-[#0d1410] to-[#FED100]/15 p-1.5 text-center ring-1 ring-white/15`}
     >
       {logoUrl && !logoFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -74,16 +61,20 @@ export function ArticleThumbnail({
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setLogoFailed(true)}
-          className="h-9 w-9 rounded-xl bg-white/95 p-1 object-contain shadow-xs sm:h-10 sm:w-10"
+          className={`${iconSize} bg-white/95 object-contain shadow-xs`}
         />
       ) : (
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-black/40 text-xs font-black text-[#FED100] ring-1 ring-[#FED100]/30">
+        <span
+          className={`${iconSize} flex items-center justify-center bg-black/50 text-[10px] font-black text-[#FED100] ring-1 ring-[#FED100]/30`}
+        >
           {label.slice(0, 3).toUpperCase()}
         </span>
       )}
-      <span className="line-clamp-1 max-w-full text-[9px] font-bold uppercase tracking-wider text-zinc-200">
-        {label}
-      </span>
+      {variant !== 'wire' && (
+        <span className="line-clamp-1 max-w-full text-[9px] font-bold uppercase tracking-wider text-zinc-200">
+          {label}
+        </span>
+      )}
     </div>
   );
 }

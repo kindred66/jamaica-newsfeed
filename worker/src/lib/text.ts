@@ -26,6 +26,20 @@ export function stripHtml(input: string): string {
     .trim();
 }
 
+/**
+ * Fix known upstream/AI typos such as "Christmas" -> "Christians" in holiday/shopping
+ * contexts and "Jamaica Fire Bridge" -> "Jamaica Fire Brigade".
+ */
+export function fixCommonTextGlitches(input: string): string {
+  return input
+    .replace(
+      /\bChristians(?=\s+(?:toys?|shopping|season|day|eve|gifts?|lights?|trees?|dinner|hams?|cheer|spirit|celebrations?|holidays?|market|open|traditions?|songs?|music|carols?|wish\s+list)\b)/gi,
+      'Christmas',
+    )
+    .replace(/\b(unsafe|merry|happy|festive)\s+Christians\b/gi, '$1 Christmas')
+    .replace(/\bJamaica\s+Fire\s+Bridge\b/gi, 'Jamaica Fire Brigade');
+}
+
 /** Generic "KINGSTON, Jamaica —" dateline carries no location signal. */
 const GENERIC_DATELINE = /^\s*KINGSTON,\s*Jamaica\s*[\u2014\u2013-]+\s*/i;
 const WP_BOILERPLATE = /\s*The post .{1,300}? appeared first on .{1,120}?\.?\s*$/i;
@@ -41,19 +55,97 @@ export function isFilenameSummary(text: string): boolean {
   return false;
 }
 
-export function cleanSnippet(input: string | null | undefined, maxLength = 300): string | null {
+const ABBREVIATIONS_RE =
+  /\b(?:St|Mr|Mrs|Ms|Dr|Prof|Rev|Hon|Sgt|Cpl|Pvt|Col|Lt|Gen|Supt|Asst|No|Vs|Jr|Sr|Inc|Ltd|Corp|Gov|Dept|Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|a\.m|p\.m|U\.S|U\.K|J\.I\.S|e\.g|i\.e)\./gi;
+
+/** Split text into sentences without breaking on abbreviations like "St.", "a.m.", or "Dr.". */
+export function splitSentences(text: string): string[] {
+  const PLACEHOLDER = '\u0000';
+  const masked = text
+    .replace(ABBREVIATIONS_RE, (m) => m.replaceAll('.', PLACEHOLDER))
+    .replace(/\b([A-Za-z])\.(?=[A-Za-z](?:\.|\s|$))/g, `$1${PLACEHOLDER}`);
+  return masked
+    .split(/(?<=[.!?])\s+/)
+    .map((p) => p.replaceAll(PLACEHOLDER, '.').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+/**
+ * Truncate text cleanly at a sentence or word boundary (never mid-word).
+ * Appends `…` only when truncated mid-sentence after a complete word.
+ */
+export function truncateAtWordBoundary(input: string, maxLength = 280): string {
+  const text = input.replace(/\s+/g, ' ').trim();
+  if (text.length <= maxLength) return text;
+
+  const sentences = splitSentences(text);
+  let complete = '';
+  for (const s of sentences) {
+    const candidate = complete ? `${complete} ${s}` : s;
+    if (candidate.length <= maxLength && /[.!?]$/.test(s)) {
+      complete = candidate;
+    } else {
+      break;
+    }
+  }
+  if (complete.length >= Math.min(80, maxLength * 0.45)) {
+    return complete;
+  }
+
+  const slice = text.slice(0, maxLength);
+  const lastSpace = slice.lastIndexOf(' ');
+  const boundary = lastSpace > 20 ? slice.slice(0, lastSpace) : slice;
+  return `${boundary.replace(/[\s,.;:\u2014\u2013-]+$/, '')}\u2026`;
+}
+
+function normalizeForCompare(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u2018\u2019']/g, '')
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Returns true if `snippet` is identical or >85% similar to `title`. */
+export function isDuplicateOfTitle(title: string, snippet: string | null | undefined): boolean {
+  if (!snippet) return false;
+  const a = normalizeForCompare(title);
+  const b = normalizeForCompare(snippet);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (b.startsWith(a) && b.length - a.length <= 15) return true;
+
+  const tokensA = new Set(a.split(' ').filter((t) => t.length > 1));
+  const tokensB = new Set(b.split(' ').filter((t) => t.length > 1));
+  if (tokensA.size === 0 || tokensB.size === 0) return false;
+
+  let shared = 0;
+  for (const t of tokensA) {
+    if (tokensB.has(t)) shared++;
+  }
+  const jaccard = shared / (tokensA.size + tokensB.size - shared);
+  const overlap = shared / Math.min(tokensA.size, tokensB.size);
+  return jaccard > 0.85 || (overlap >= 0.9 && tokensB.size <= tokensA.size + 3);
+}
+
+export function cleanSnippet(
+  input: string | null | undefined,
+  maxLength = 300,
+  title?: string,
+): string | null {
   if (!input) return null;
-  let text = stripHtml(input).replace(WP_BOILERPLATE, '').replace(GENERIC_DATELINE, '');
+  let text = fixCommonTextGlitches(
+    stripHtml(input).replace(WP_BOILERPLATE, '').replace(GENERIC_DATELINE, ''),
+  );
   text = text.replace(/\s*\[(?:\u2026|\.\.\.)\]\s*$/, '\u2026').trim();
   if (!text || isFilenameSummary(text)) return null;
-  if (text.length <= maxLength) return text;
-  const cut = text.slice(0, maxLength);
-  const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:]+$/, '')}\u2026`;
+  if (title && isDuplicateOfTitle(title, text)) return null;
+  return truncateAtWordBoundary(text, maxLength);
 }
 
 export function cleanTitle(input: string): string {
-  return stripHtml(input).replace(/\s+/g, ' ').trim();
+  return fixCommonTextGlitches(stripHtml(input)).replace(/\s+/g, ' ').trim();
 }
 
 const DATE_ONLY_TITLE =

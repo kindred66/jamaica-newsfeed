@@ -3,12 +3,19 @@ import { canonicalizeUrl, hashUrl } from '../src/lib/url';
 import { normalizeToJamaica } from '../src/lib/time';
 import { classifyArticle, detectParish } from '../src/lib/classify';
 import { fingerprint, similarity, TEXT_MATCH_THRESHOLD } from '../src/lib/similarity';
-import { neutralHeadlineFor, neutralizeHeadline } from '../src/lib/neutral';
+import { neutralHeadlineFor, neutralSummaryFrom, neutralizeHeadline } from '../src/lib/neutral';
 import { parseFeed } from '../src/fetchers/rss';
 import { normalizeItems } from '../src/ingest';
 import { assignCandidates, pickClusterImage, toWorkingClusters } from '../src/cluster';
 import { normalizeImageUrl } from '../src/lib/image';
-import { cleanSnippet, isJunkHeadline, isPromotionalVideo } from '../src/lib/text';
+import {
+  cleanSnippet,
+  cleanTitle,
+  fixCommonTextGlitches,
+  isDuplicateOfTitle,
+  isJunkHeadline,
+  isPromotionalVideo,
+} from '../src/lib/text';
 
 describe('url canonicalization & hashing', () => {
   it('strips tracking parameters and normalizes protocol/trailing slash in hash', async () => {
@@ -49,6 +56,61 @@ describe('classification & parish detection', () => {
   it('distinguishes New Kingston (St. Andrew) from Kingston', () => {
     expect(detectParish('Traffic advisory issued for New Kingston corridor')).toBe('St. Andrew');
     expect(detectParish('Downtown Kingston market upgrade begins')).toBe('Kingston');
+  });
+
+  it('does not tag holiday lifestyle or JFB safety advisories as Crime & Courts or Gov Programs', () => {
+    const xmas = classifyArticle({
+      title: '25 Days of Christmas: What do Jamaicans love most about the festive season?',
+      snippet: 'With the festive season in full swing, Jamaicans are busy shopping and making plans.',
+      feedCategories: ['Crime & Courts'],
+      isOfficialGovSource: false,
+    });
+    expect(xmas.category).toBe('General');
+
+    const jfb = classifyArticle({
+      title: 'JFB warns parents against unsafe Christmas toys',
+      snippet: 'Speaking at a JIS Think Tank, the Jamaica Fire Brigade urged parents to check toy labels.',
+      feedCategories: ['News'],
+      isOfficialGovSource: true,
+    });
+    expect(jfb.category).toBe('General');
+    expect(jfb.isGovProgram).toBe(false);
+  });
+});
+
+describe('text glitch safeguard, deduplication & clean truncation', () => {
+  it('fixes Christmas -> Christians and Jamaica Fire Bridge typos', () => {
+    expect(cleanTitle('JFB warns parents against unsafe Christians toys')).toBe(
+      'JFB warns parents against unsafe Christmas toys',
+    );
+    expect(
+      fixCommonTextGlitches(
+        'With Christians shopping in full swing, the Jamaica Fire Bridge is warning parents.',
+      ),
+    ).toBe('With Christmas shopping in full swing, the Jamaica Fire Brigade is warning parents.');
+  });
+
+  it('deduplicates excerpts identical or >85% similar to headline', () => {
+    expect(isDuplicateOfTitle('From fresh cuts to Christmas hams', 'From fresh cuts to Christmas hams')).toBe(true);
+    expect(cleanSnippet('Water for Christmas', 300, 'Water for Christmas')).toBeNull();
+    expect(
+      neutralSummaryFrom('From fresh cuts to Christmas hams', 'From fresh cuts to Christmas hams'),
+    ).toBeNull();
+  });
+
+  it('preserves abbreviations like St. and a.m. and never truncates mid-word', () => {
+    const stJames =
+      'Small businesses in St. James are to benefit from the Christmas Market in Montego Bay, which will continue until 2:00 a.m. on January 1, 2027. ' +
+      'Mayor of Montego Bay and other municipal officials spoke at the launch ceremony about expanded vendor spaces and security arrangements for the holiday season.';
+    const summary = neutralSummaryFrom(stJames, 'Small Businesses in St. James to Benefit from Christmas Market');
+    expect(summary).toBe(
+      'Small businesses in St. James are to benefit from the Christmas Market in Montego Bay, which will continue until 2:00 a.m. on January 1, 2027.',
+    );
+
+    const longWord = 'Officials are acting on behalf of the Chamber of Commerce across several parishes in Jamaica ' + 'word '.repeat(60);
+    const truncated = cleanSnippet(longWord, 110);
+    expect(truncated).not.toMatch(/\bCh…$/);
+    expect(truncated?.endsWith('…')).toBe(true);
   });
 });
 
