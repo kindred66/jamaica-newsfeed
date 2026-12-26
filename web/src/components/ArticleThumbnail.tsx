@@ -28,12 +28,16 @@ export function ArticleThumbnail({
         ? 'h-14 w-14 shrink-0 rounded-xl'
         : 'h-20 w-20 shrink-0 rounded-2xl sm:h-24 sm:w-24';
 
+  const imgDim = variant === 'trending' ? 280 : variant === 'wire' ? 56 : 96;
+
   if (src && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={src}
         alt=""
+        width={imgDim}
+        height={variant === 'trending' ? 128 : imgDim}
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
@@ -47,6 +51,7 @@ export function ArticleThumbnail({
 
   const iconSize =
     variant === 'wire' ? 'h-7 w-7 rounded-lg p-1' : 'h-9 w-9 rounded-xl p-1.5 sm:h-10 sm:w-10';
+  const iconPx = variant === 'wire' ? 28 : 40;
 
   return (
     <div
@@ -58,6 +63,8 @@ export function ArticleThumbnail({
         <img
           src={logoUrl}
           alt=""
+          width={iconPx}
+          height={iconPx}
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setLogoFailed(true)}

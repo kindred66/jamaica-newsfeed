@@ -351,7 +351,7 @@ export default function FeedbackResultsDashboard() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter FEEDBACK_ADMIN_PASSWORD"
-              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#009B3A] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#009B3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009B3A]/60"
             />
           </div>
 

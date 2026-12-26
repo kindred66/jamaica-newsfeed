@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getPublicSupabase } from '@/lib/supabase';
 
 interface FeedbackModalProps {
@@ -14,6 +14,15 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -57,6 +66,9 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Report a broken link or suggest a source"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-full max-w-md rounded-3xl border border-white/15 bg-[#0b0c10] p-5 shadow-2xl">
         <div className="flex items-center justify-between">
@@ -108,7 +120,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://..."
-              className="mt-1 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#FED100] focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#FED100] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]/60"
             />
           </div>
 
@@ -122,7 +134,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Any helpful context..."
-              className="mt-1 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#FED100] focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#FED100] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]/60"
             />
           </div>
 

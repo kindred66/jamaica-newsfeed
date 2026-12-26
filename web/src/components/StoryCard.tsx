@@ -164,7 +164,7 @@ export function StoryCard({
   };
 
   return (
-    <article className="group relative rounded-3xl border border-white/[0.08] bg-white/[0.035] p-4 backdrop-blur-md transition-all duration-200 hover:border-white/[0.16] hover:bg-white/[0.055] sm:p-5">
+    <article className="group relative rounded-3xl border border-white/[0.08] bg-white/[0.035] p-4 backdrop-blur-md transition-colors duration-200 hover:border-white/[0.16] hover:bg-white/[0.055] sm:p-5">
       <div className="mb-2.5 flex flex-wrap items-center gap-1.5 text-xs">
         <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeStyle}`}>
           {cluster.category}
@@ -195,6 +195,7 @@ export function StoryCard({
         <div className="ml-auto flex items-center gap-1.5">
           <time
             dateTime={cluster.last_updated_at}
+            suppressHydrationWarning
             className="mr-0.5 text-[11px] font-medium text-zinc-400"
             title={new Date(cluster.last_updated_at).toLocaleString('en-JM', { timeZone: 'America/Jamaica' })}
           >
@@ -206,12 +207,14 @@ export function StoryCard({
             onClick={handleShare}
             aria-label="Share story"
             title={copied ? 'Copied WhatsApp brief!' : 'Share or copy WhatsApp brief'}
-            className="flex h-7 items-center gap-1 rounded-full bg-white/[0.05] px-2 text-[11px] text-zinc-400 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-zinc-200"
+            className="flex h-7 items-center gap-1 rounded-full bg-white/[0.05] px-2 text-[11px] text-zinc-400 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-zinc-200"
           >
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
-            {copied && <span className="text-[10px] font-semibold text-[#FED100]">Copied</span>}
+            <span aria-live="polite">
+              {copied && <span className="text-[10px] font-semibold text-[#FED100]">Copied</span>}
+            </span>
           </button>
 
           {onToggleSave && (

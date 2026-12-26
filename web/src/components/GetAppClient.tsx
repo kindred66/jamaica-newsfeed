@@ -70,6 +70,9 @@ export function GetAppClient() {
             <img
               src="/logo-icon.png"
               alt="My Jamaica News Feed logo"
+              width={96}
+              height={96}
+              fetchPriority="high"
               className="h-full w-full scale-110 object-cover"
             />
           </div>

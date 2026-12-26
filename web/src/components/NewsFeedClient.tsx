@@ -264,6 +264,9 @@ export function NewsFeedClient({
                 <img
                   src="/logo-icon.png"
                   alt="My Jamaica News Feed logo"
+                  width={44}
+                  height={44}
+                  fetchPriority="high"
                   className="h-full w-full scale-110 object-cover"
                 />
               </div>
@@ -322,8 +325,8 @@ export function NewsFeedClient({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search headlines, ministries, parishes..."
-              className="w-full rounded-full border border-white/10 bg-white/[0.06] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#FED100]/60 focus:bg-white/[0.09] focus:outline-none"
+              placeholder="Search headlines, ministries, parishes…"
+              className="w-full rounded-full border border-white/10 bg-white/[0.06] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#FED100]/60 focus:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]/60"
             />
           </div>
 
@@ -387,7 +390,7 @@ export function NewsFeedClient({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+      <main id="main-content" className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
         <AdSlot slot="top_banner" ads={ads} />
 
         {showDigestAndTrending && (
@@ -601,7 +604,7 @@ export function NewsFeedClient({
               onClick={handleLoadOlder}
               className="rounded-full border border-white/15 bg-white/[0.05] px-5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-[#FED100]/50 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
             >
-              {loadingOlder ? 'Loading older stories...' : 'Load older stories (beyond 14 days)'}
+              {loadingOlder ? 'Loading older stories…' : 'Load older stories (beyond 14 days)'}
             </button>
           </div>
         )}

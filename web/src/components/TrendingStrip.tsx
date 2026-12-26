@@ -46,7 +46,7 @@ function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-2 py-0.5 font-semibold text-[#FED100] ring-1 ring-[#FED100]/30">
             {cluster.source_count > 1 ? `${cluster.source_count} outlets` : cluster.category}
           </span>
-          <time dateTime={cluster.last_updated_at} className="text-zinc-400">
+          <time dateTime={cluster.last_updated_at} suppressHydrationWarning className="text-zinc-400">
             {formatRelativeJamaica(cluster.last_updated_at)}
           </time>
         </div>

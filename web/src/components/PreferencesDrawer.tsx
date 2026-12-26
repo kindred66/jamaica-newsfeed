@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { FEED_CATEGORIES } from '@/lib/types';
 import {
   ALL_PARISHES,
@@ -16,6 +17,15 @@ interface PreferencesDrawerProps {
 }
 
 export function PreferencesDrawer({ open, onClose, prefs, onChange }: PreferencesDrawerProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const toggleCategory = (cat: string) => {
@@ -46,6 +56,9 @@ export function PreferencesDrawer({ open, onClose, prefs, onChange }: Preference
       role="dialog"
       aria-modal="true"
       aria-label="My Parish and Feed Preferences"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="flex h-full w-full max-w-sm flex-col border-l border-white/10 bg-[#0b0c10] p-5 shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
@@ -63,7 +76,7 @@ export function PreferencesDrawer({ open, onClose, prefs, onChange }: Preference
           </button>
         </div>
 
-        <div className="mt-4 flex-1 space-y-6 overflow-y-auto pr-1">
+        <div className="mt-4 flex-1 space-y-6 overflow-y-auto overscroll-contain pr-1">
           {/* Home Parish */}
           <div>
             <label htmlFor="home-parish" className="block text-xs font-semibold uppercase tracking-wider text-[#FED100]">
@@ -76,7 +89,7 @@ export function PreferencesDrawer({ open, onClose, prefs, onChange }: Preference
               id="home-parish"
               value={prefs.homeParish ?? ''}
               onChange={(e) => onChange({ ...prefs, homeParish: e.target.value || null })}
-              className="mt-2 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white focus:border-[#FED100] focus:outline-none"
+              className="mt-2 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-sm text-white focus:border-[#FED100] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]/60"
             >
               <option value="" className="bg-[#0b0c10]">
                 None selected

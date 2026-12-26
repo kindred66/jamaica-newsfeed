@@ -282,7 +282,8 @@ export default function BetaFeedbackForm() {
             <button
               type="button"
               onClick={handleCopyWhatsApp}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#009B3A] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#009B3A]/25 transition hover:bg-[#00b343]"
+              aria-live="polite"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#009B3A] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#009B3A]/25 transition-colors hover:bg-[#00b343]"
             >
               {copied ? '✓ Copied for WhatsApp!' : 'Copy Summary for WhatsApp'}
             </button>
@@ -484,8 +485,8 @@ export default function BetaFeedbackForm() {
           rows={3}
           value={brokenOrWeird}
           onChange={(e) => setBrokenOrWeird(e.target.value)}
-          placeholder="Optional — describe any glitches, slow images, or layout issues..."
-          className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-[#009B3A] focus:outline-none"
+          placeholder="Optional — describe any glitches, slow images, or layout issues…"
+          className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-[#009B3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009B3A]/60"
         />
       </QuestionCard>
 
@@ -499,8 +500,8 @@ export default function BetaFeedbackForm() {
           rows={3}
           value={suggestedSources}
           onChange={(e) => setSuggestedSources(e.target.value)}
-          placeholder="Optional — e.g. parish bulletins, community blogs, radio news feeds..."
-          className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-[#009B3A] focus:outline-none"
+          placeholder="Optional — e.g. parish bulletins, community blogs, radio news feeds…"
+          className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-[#009B3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009B3A]/60"
         />
       </QuestionCard>
 
@@ -552,8 +553,8 @@ export default function BetaFeedbackForm() {
           rows={3}
           value={otherFeedback}
           onChange={(e) => setOtherFeedback(e.target.value)}
-          placeholder="Optional — tell us what would make this your daily go-to..."
-          className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-[#009B3A] focus:outline-none"
+          placeholder="Optional — tell us what would make this your daily go-to…"
+          className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-[#009B3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009B3A]/60"
         />
       </QuestionCard>
 
@@ -573,7 +574,7 @@ export default function BetaFeedbackForm() {
           disabled={submitting}
           className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#009B3A] to-[#00b343] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-[#009B3A]/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? 'Submitting...' : 'Submit Feedback'}
+          {submitting ? 'Submitting…' : 'Submit Feedback'}
         </button>
 
         <button
