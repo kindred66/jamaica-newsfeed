@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   FEED_CATEGORIES,
@@ -18,11 +18,9 @@ import {
 } from '@/lib/preferences';
 import { StoryCard } from './StoryCard';
 import { AdSlot } from './AdSlot';
-import { PushOptIn } from './PushOptIn';
 import { TrendingStrip } from './TrendingStrip';
 import { HorizontalScrollRow } from './HorizontalScrollRow';
 import { EmergencyAlertStrip } from './EmergencyAlertStrip';
-import { TopFiveDigest } from './TopFiveDigest';
 import { PreferencesDrawer } from './PreferencesDrawer';
 import { FeedbackModal } from './FeedbackModal';
 import { WhatsAppChannelCta } from './WhatsAppChannelCta';
@@ -60,6 +58,8 @@ export function NewsFeedClient({
   const [selectedCategory, setSelectedCategory] = useState<FeedCategoryFilter>('All');
   const [selectedParish, setSelectedParish] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFERENCES);
   const [prefsOpen, setPrefsOpen] = useState(false);
@@ -67,6 +67,12 @@ export function NewsFeedClient({
   const [isOffline, setIsOffline] = useState(false);
   const [showOlder, setShowOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+
+  useEffect(() => {
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
 
   // Hydrate saved bookmarks & local preferences, plus pre-warm /api/feed for offline cache.
   useEffect(() => {
@@ -162,15 +168,21 @@ export function NewsFeedClient({
     [newsClusters],
   );
 
-  // Rank trending stories by multi-outlet coverage first, then recency (top 5, excluding Entertainment).
+  // Rank trending stories by multi-outlet coverage first, then recency (top 5, excluding YouTube-only).
   const trendingClusters = useMemo(() => {
     return [...newsClusters]
+      .filter((c) => !isVideoOnlyCluster(c))
       .sort((a, b) => {
         if (b.source_count !== a.source_count) return b.source_count - a.source_count;
         return new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime();
       })
       .slice(0, 5);
   }, [newsClusters]);
+
+  const trendingIds = useMemo(
+    () => new Set(trendingClusters.map((c) => c.id)),
+    [trendingClusters],
+  );
 
   const filteredClusters = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -259,7 +271,7 @@ export function NewsFeedClient({
           aria-hidden="true"
           className="h-1 w-full bg-[linear-gradient(90deg,#009B3A_0%,#009B3A_38%,#FED100_50%,#000000_62%,#009B3A_100%)]"
         />
-        <div className="mx-auto max-w-2xl px-4 pb-2.5 pt-2.5">
+        <div className="mx-auto max-w-6xl px-4 pb-2.5 pt-2.5 lg:px-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               {/* Official My Jamaica News Feed Logo */}
@@ -288,15 +300,30 @@ export function NewsFeedClient({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
-              <PushOptIn />
+              <button
+                type="button"
+                onClick={() => setSearchOpen((prev) => !prev)}
+                aria-label="Search headlines"
+                aria-expanded={searchOpen}
+                title="Search headlines"
+                className={
+                  searchOpen
+                    ? 'flex h-8 w-8 items-center justify-center rounded-full bg-[#FED100]/20 text-[#FED100] ring-1 ring-[#FED100]/50 transition-colors'
+                    : 'flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-zinc-300 ring-1 ring-white/10 transition-colors hover:bg-white/[0.14] hover:text-white'
+                }
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+              </button>
               <button
                 type="button"
                 onClick={() => setPrefsOpen(true)}
                 aria-label="Open My Parish and Feed Preferences"
                 title="My Parish & Preferences"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/[0.14] hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-zinc-300 ring-1 ring-white/10 transition-colors hover:bg-white/[0.14] hover:text-white"
               >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -308,30 +335,50 @@ export function NewsFeedClient({
             </div>
           </div>
 
-          {/* Pill Search Bar */}
-          <div className="relative mt-3.5">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-            </svg>
-            <label htmlFor="feed-search" className="sr-only">
-              Search headlines, ministries, or parishes
-            </label>
-            <input
-              id="feed-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search headlines, ministries, parishes…"
-              className="w-full rounded-full border border-white/10 bg-white/[0.06] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#FED100]/60 focus:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]/60"
-            />
-          </div>
+          {/* Collapsible Search Bar */}
+          {searchOpen && (
+            <div className="relative mt-2.5">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+              <label htmlFor="feed-search" className="sr-only">
+                Search headlines, ministries, or parishes
+              </label>
+              <input
+                ref={searchInputRef}
+                id="feed-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setQuery('');
+                    setSearchOpen(false);
+                  }
+                }}
+                placeholder="Search headlines, ministries, parishes…"
+                className="w-full rounded-full border border-white/15 bg-white/[0.07] py-2 pl-11 pr-10 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-[#FED100]/60 focus:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]/60"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setSearchOpen(false);
+                }}
+                aria-label="Clear and close search"
+                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-xs text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
           {/* Category Filter Pills with Desktop Scroll Arrows & Edge Fades */}
           {activeTab === 'all' && (
@@ -393,24 +440,8 @@ export function NewsFeedClient({
       </header>
 
       {/* Main Content */}
-      <main id="main-content" className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+      <main id="main-content" className="mx-auto max-w-6xl space-y-4 px-4 pt-4 lg:px-6">
         <AdSlot slot="top_banner" ads={ads} />
-
-        {showDigestAndTrending && (
-          <>
-            <TopFiveDigest clusters={newsClusters} />
-            <WhatsAppChannelCta variant="banner" />
-            <TrendingStrip clusters={trendingClusters} />
-            <VideoRoundupsStrip
-              clusters={visibleClusters}
-              onSeeAll={() => {
-                setActiveTab('all');
-                setSelectedCategory('Videos');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-          </>
-        )}
 
         {activeTab === 'gov' && (
           <>
@@ -470,7 +501,7 @@ export function NewsFeedClient({
         ) : showDigestAndTrending ? (
           (() => {
             const articleClusters = filteredClusters
-              .filter((c) => !isVideoOnlyCluster(c))
+              .filter((c) => !trendingIds.has(c.id) && !isVideoOnlyCluster(c))
               .map((c) => ({
                 ...c,
                 video_url: null,
@@ -483,19 +514,85 @@ export function NewsFeedClient({
               }))
               .filter((c) => c.articles.length > 0);
 
+            const firstBatch = articleClusters.slice(0, 3);
+            const restBatch = articleClusters.slice(3);
+
+            const openVideosTab = () => {
+              setActiveTab('all');
+              setSelectedCategory('Videos');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
             return (
-              <div className="space-y-3.5">
-                {articleClusters.map((cluster, idx) => (
-                  <Fragment key={cluster.id}>
-                    <StoryCard
-                      cluster={cluster}
-                      totalSources={totalSources}
-                      saved={savedIds.includes(cluster.id)}
-                      onToggleSave={toggleSave}
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+                {/* Main Left Column */}
+                <div className="min-w-0 space-y-5">
+                  <TrendingStrip clusters={trendingClusters} />
+
+                  <div className="space-y-3.5">
+                    {firstBatch.map((cluster) => (
+                      <StoryCard
+                        key={cluster.id}
+                        cluster={cluster}
+                        totalSources={totalSources}
+                        saved={savedIds.includes(cluster.id)}
+                        onToggleSave={toggleSave}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Mobile-only break between Trending Now & Today's Video Roundups */}
+                  <div className="space-y-5 lg:hidden">
+                    <WhatsAppChannelCta variant="banner" />
+                    <VideoRoundupsStrip
+                      clusters={visibleClusters}
+                      onSeeAll={openVideosTab}
+                      variant="carousel"
                     />
-                    {(idx + 1) % 8 === 0 && <AdSlot slot="feed_native" ads={ads} />}
-                  </Fragment>
-                ))}
+                  </div>
+
+                  {restBatch.length > 0 && (
+                    <div className="space-y-3.5">
+                      {restBatch.map((cluster, idx) => (
+                        <Fragment key={cluster.id}>
+                          <StoryCard
+                            cluster={cluster}
+                            totalSources={totalSources}
+                            saved={savedIds.includes(cluster.id)}
+                            onToggleSave={toggleSave}
+                          />
+                          {(idx + 1) % 8 === 0 && <AdSlot slot="feed_native" ads={ads} />}
+                        </Fragment>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Sticky Right Sidebar (Desktop >= 1024px) */}
+                <aside
+                  aria-label="Daily Digest and Video Roundups"
+                  className="hidden space-y-5 lg:sticky lg:top-28 lg:block"
+                >
+                  <WhatsAppChannelCta variant="banner" />
+                  <VideoRoundupsStrip
+                    clusters={visibleClusters}
+                    onSeeAll={openVideosTab}
+                    variant="sidebar"
+                  />
+                  <div className="rounded-3xl border border-white/[0.08] bg-[#141414] p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#FED100]">
+                        BOJ FX &amp; Market Watch
+                      </span>
+                      <span className="rounded-full bg-[#009B3A]/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                        Sponsor Slot
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                      Daily Bank of Jamaica FX snapshot &amp; Jamaican B2B partner spotlight coming soon.
+                    </p>
+                  </div>
+                </aside>
               </div>
             );
           })()
@@ -601,20 +698,36 @@ export function NewsFeedClient({
             [
               { id: 'all', label: 'Feed', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6' },
               { id: 'gov', label: 'Alerts', icon: 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+              { id: 'videos', label: 'Videos', icon: 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
               { id: 'parishes', label: 'Parishes', icon: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z' },
               { id: 'saved', label: 'Saved', icon: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z' },
             ] as const
           ).map((item) => {
-            const active = activeTab === item.id;
+            const active =
+              item.id === 'videos'
+                ? activeTab === 'all' && selectedCategory === 'Videos'
+                : item.id === 'all'
+                  ? activeTab === 'all' && selectedCategory !== 'Videos'
+                  : activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  if (item.id === 'videos') {
+                    setActiveTab('all');
+                    setSelectedCategory('Videos');
+                  } else if (item.id === 'all') {
+                    setActiveTab('all');
+                    if (selectedCategory === 'Videos') setSelectedCategory('All');
+                  } else {
+                    setActiveTab(item.id);
+                  }
+                }}
                 className={
                   active
-                    ? 'flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3 py-2 text-[11px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition sm:gap-1.5 sm:px-4 sm:text-xs'
-                    : 'flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[11px] font-medium text-zinc-400 transition hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-xs'
+                    ? 'flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3 py-2 text-[11px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition-colors sm:gap-1.5 sm:px-4 sm:text-xs'
+                    : 'flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-xs'
                 }
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">

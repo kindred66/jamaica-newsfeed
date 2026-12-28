@@ -163,40 +163,31 @@ export function StoryCard({
     }
   };
 
+  const primaryPill =
+    coverage.label !== 'Single Source' && coverage.label !== 'Official Gov Only'
+      ? { label: coverage.label, tone: coverage.tone }
+      : { label: cluster.category, tone: badgeStyle };
+
+  const metaParts: string[] = [];
+  if (isJcfAlert) metaParts.push('JCF Alert');
+  if (cluster.is_gov_program && cluster.category !== 'Government & Public Programs') {
+    metaParts.push('Gov Notice');
+  }
+  if (cluster.parish_region) metaParts.push(cluster.parish_region);
+  if (primaryPill.label !== cluster.category) metaParts.push(cluster.category);
+
   return (
-    <article className="group relative rounded-3xl border border-white/[0.08] bg-white/[0.035] p-4 backdrop-blur-md transition-colors duration-200 hover:border-white/[0.16] hover:bg-white/[0.055] sm:p-5">
-      <div className="mb-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeStyle}`}>
-          {cluster.category}
+    <article className="group relative rounded-3xl border border-white/[0.08] bg-[#141414] p-4 transition-colors duration-200 hover:border-white/[0.16] hover:bg-[#18181b] sm:p-5">
+      <div className="mb-2.5 flex items-center gap-2 text-xs">
+        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${primaryPill.tone}`}>
+          {primaryPill.label}
         </span>
-
-        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${coverage.tone}`}>
-          {coverage.label}
-        </span>
-
-        {isJcfAlert && (
-          <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-rose-200 ring-1 ring-rose-400/40">
-            JCF Alert
-          </span>
-        )}
-
-        {cluster.is_gov_program && cluster.category !== 'Government & Public Programs' && (
-          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
-            Gov Notice
-          </span>
-        )}
-
-        {cluster.parish_region && (
-          <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300 ring-1 ring-white/10">
-            {cluster.parish_region}
-          </span>
-        )}
 
         <div className="ml-auto flex items-center gap-1.5">
           <time
             dateTime={cluster.last_updated_at}
             suppressHydrationWarning
-            className="mr-0.5 text-[11px] font-medium text-zinc-400"
+            className="mr-0.5 text-[11px] font-medium tabular-nums text-zinc-400"
             title={new Date(cluster.last_updated_at).toLocaleString('en-JM', { timeZone: 'America/Jamaica' })}
           >
             {timeLabel}
@@ -259,71 +250,74 @@ export function StoryCard({
       </div>
 
       {cluster.articles.length > 0 && (
-        <div className="mt-3.5 border-t border-white/[0.06] pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-              {cluster.articles.length === 1 ? 'Source' : `${cluster.articles.length} Sources`}
-            </span>
-            {cluster.articles.map((article) => {
-              const slug = article.source?.slug ?? '';
-              const label = SHORT_OUTLET_NAME[slug] ?? article.source?.name ?? 'Source';
-              const isGov = article.source?.is_official_gov;
-              return (
-                <a
-                  key={article.id}
-                  href={article.canonical_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={article.title}
-                  className={
-                    isGov
-                      ? 'inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/30 transition hover:bg-emerald-500/25'
-                      : 'inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/[0.12] hover:text-white'
-                  }
-                >
-                  <span>{label}</span>
-                  <span aria-hidden="true" className="text-[10px] opacity-60">
-                    ↗
+        <div className="mt-3.5 border-t border-white/[0.06] pt-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
+            <p className="min-w-0 flex-1 truncate text-[11px] text-zinc-400">
+              {metaParts.length > 0 && (
+                <>
+                  <span className="text-zinc-300">{metaParts.join(' · ')}</span>
+                  <span aria-hidden="true" className="mx-1.5 text-zinc-600">
+                    ·
                   </span>
-                </a>
-              );
-            })}
+                </>
+              )}
+              {cluster.articles.map((article, i) => {
+                const slug = article.source?.slug ?? '';
+                const label = SHORT_OUTLET_NAME[slug] ?? article.source?.name ?? 'Source';
+                return (
+                  <span key={article.id}>
+                    {i > 0 && <span className="text-zinc-600">, </span>}
+                    <a
+                      href={article.canonical_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={article.title}
+                      className="font-medium text-zinc-300 underline-offset-2 transition-colors hover:text-[#FED100] hover:underline"
+                    >
+                      {label}
+                    </a>
+                  </span>
+                );
+              })}
+            </p>
 
-            {videoUrl &&
-              (youtubeId ? (
+            <div className="flex shrink-0 items-center gap-1.5">
+              {videoUrl &&
+                (youtubeId ? (
+                  <button
+                    type="button"
+                    onClick={() => setVideoOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FED100] ring-1 ring-[#FED100]/40 transition-colors hover:bg-[#FED100]/25"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden="true">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <span>Watch</span>
+                  </button>
+                ) : (
+                  <a
+                    href={videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FED100] ring-1 ring-[#FED100]/40 transition-colors hover:bg-[#FED100]/25"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden="true">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <span>Watch ↗</span>
+                  </a>
+                ))}
+
+              {cluster.articles.length >= 2 && (
                 <button
                   type="button"
-                  onClick={() => setVideoOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-3 py-1 text-xs font-bold text-[#FED100] ring-1 ring-[#FED100]/40 transition hover:bg-[#FED100]/25"
+                  onClick={() => setCompareOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-[#FED100] ring-1 ring-[#FED100]/25 transition-colors hover:bg-[#FED100]/10"
                 >
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                  <span>Watch</span>
+                  <span>{compareOpen ? 'Hide comparison' : 'Compare'}</span>
                 </button>
-              ) : (
-                <a
-                  href={videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#FED100]/15 px-3 py-1 text-xs font-bold text-[#FED100] ring-1 ring-[#FED100]/40 transition hover:bg-[#FED100]/25"
-                >
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                  <span>Watch ↗</span>
-                </a>
-              ))}
-
-            {cluster.articles.length >= 2 && (
-              <button
-                type="button"
-                onClick={() => setCompareOpen((v) => !v)}
-                className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#FED100] ring-1 ring-[#FED100]/25 transition hover:bg-[#FED100]/10"
-              >
-                <span>{compareOpen ? 'Hide comparison' : 'Compare headlines'}</span>
-              </button>
-            )}
+              )}
+            </div>
           </div>
 
           {compareOpen && cluster.articles.length >= 2 && (
