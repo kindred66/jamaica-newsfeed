@@ -34,8 +34,8 @@ const JSON_LD = {
 
 export default async function HomePage() {
   const [recentClusters, govClusters, ads, totalSources] = await Promise.all([
-    fetchStoryClusters(120),
-    fetchStoryClusters(50, { govOnly: true }),
+    fetchStoryClusters(400, { days: 14 }),
+    fetchStoryClusters(60, { govOnly: true, days: 14 }),
     fetchActiveAds(),
     fetchActiveSourceCount(),
   ]);

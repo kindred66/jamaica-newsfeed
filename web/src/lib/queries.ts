@@ -3,7 +3,7 @@ import type { AdPlacement, AdSlotName, ArticleLink, StoryClusterItem } from './t
 
 export async function fetchStoryClusters(
   limit = 60,
-  opts?: { govOnly?: boolean },
+  opts?: { govOnly?: boolean; days?: number },
 ): Promise<StoryClusterItem[]> {
   const supabase = getPublicSupabase();
   if (!supabase) return [];
@@ -43,6 +43,10 @@ export async function fetchStoryClusters(
 
   if (opts?.govOnly) {
     query = query.or('is_gov_program.eq.true,category.eq.Government & Public Programs');
+  }
+  if (opts?.days && opts.days > 0) {
+    const sinceIso = new Date(Date.now() - opts.days * 86_400_000).toISOString();
+    query = query.gte('last_updated_at', sinceIso);
   }
 
   const { data, error } = await query
