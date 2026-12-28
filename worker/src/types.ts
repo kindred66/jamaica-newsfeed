@@ -23,6 +23,8 @@ export interface SourceRow {
   is_official_gov: boolean | null;
   etag: string | null;
   last_modified: string | null;
+  content_hash?: string | null;
+  last_status?: number | null;
   is_active: boolean | null;
   poll_interval_minutes?: number | null;
   last_polled_at?: string | null;
@@ -40,8 +42,8 @@ export interface RawItem {
 }
 
 export type FetchOutcome =
-  | { kind: 'not_modified'; etag: string | null; lastModified: string | null }
-  | { kind: 'ok'; items: RawItem[]; etag: string | null; lastModified: string | null };
+  | { kind: 'not_modified'; etag: string | null; lastModified: string | null; contentHash?: string | null; status: number }
+  | { kind: 'ok'; items: RawItem[]; etag: string | null; lastModified: string | null; contentHash?: string | null; status: number };
 
 export const CATEGORIES = [
   'Government & Public Programs',

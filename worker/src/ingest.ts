@@ -30,17 +30,32 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
             timeoutMs,
             BROWSER_USER_AGENT,
           );
-          if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+          if (res.notModified) {
+            return {
+              kind: 'not_modified',
+              etag: res.etag,
+              lastModified: res.lastModified,
+              contentHash: res.contentHash,
+              status: res.status,
+            };
+          }
           const items = parseFeed(res.body);
           if (items.length > 0) {
-            return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
+            return {
+              kind: 'ok',
+              items,
+              etag: res.etag,
+              lastModified: res.lastModified,
+              contentHash: res.contentHash,
+              status: res.status,
+            };
           }
         } catch {
           // Fall back directly to YouTube /videos ytInitialData to stay within Worker subrequest budget
         }
         const fallbackItems = await fetchYouTubeVideosFallback(ytChannelId, timeoutMs);
         if (fallbackItems.length === 0) throw new Error(`YouTube RSS & /videos fallback returned 0 videos for ${ytChannelId}`);
-        return { kind: 'ok', items: fallbackItems, etag: null, lastModified: null };
+        return { kind: 'ok', items: fallbackItems, etag: null, lastModified: null, contentHash: null, status: 200 };
       }
 
       const res = await conditionalFetch(
@@ -49,32 +64,44 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
         'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1',
         timeoutMs,
       );
-      if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+      if (res.notModified) {
+        return {
+          kind: 'not_modified',
+          etag: res.etag,
+          lastModified: res.lastModified,
+          contentHash: res.contentHash,
+          status: res.status,
+        };
+      }
       if (looksLikeHtmlDocument(res.body) && source.is_official_gov) {
         const items = await scrapeHtml(res.body, res.finalUrl, {
-        allowShortTitles: source.slug === 'jcf-missing',
-      });
+          allowShortTitles: source.slug === 'jcf-missing',
+        });
         if (items.length === 0) throw new Error('RSS URL returned HTML and scrape found no headline links');
-        return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
+        return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
       }
-      return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified };
+      return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
     }
     case 'wp_json': {
       const res = await conditionalFetch(wpPostsUrl(source.feed_url), source, 'application/json', timeoutMs);
-      if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
-      return { kind: 'ok', items: parseWpPosts(res.body), etag: res.etag, lastModified: res.lastModified };
+      if (res.notModified) {
+        return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
+      }
+      return { kind: 'ok', items: parseWpPosts(res.body), etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
     }
     case 'html_scrape': {
       const res = await conditionalFetch(source.feed_url, source, 'text/html,application/xhtml+xml,application/xml;q=0.9', timeoutMs);
-      if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+      if (res.notModified) {
+        return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
+      }
       if (!looksLikeHtmlDocument(res.body) && /<(?:rss|feed|rdf:RDF)\b/i.test(res.body)) {
-        return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified };
+        return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
       }
       const items = await scrapeHtml(res.body, res.finalUrl, {
         allowShortTitles: source.slug === 'jcf-missing',
       });
       if (items.length === 0) throw new Error('HTML scrape found no headline links (page layout may have changed)');
-      return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
+      return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
     }
     default:
       throw new Error(`Unsupported ingestion_type: ${String(source.ingestion_type)}`);
@@ -83,6 +110,32 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
 
 export function isVideoOnlySource(source: Pick<SourceRow, 'slug' | 'feed_url'>): boolean {
   return source.slug.endsWith('-yt') || source.feed_url.includes('youtube.com/feeds/videos.xml');
+}
+
+/**
+ * Only strictly reverse-chronological RSS feeds should early-stop at the first already-ingested URL.
+ * Gov/WordPress/HTML sources that occasionally pin or reorder featured items are excluded.
+ */
+export function supportsReverseChronEarlyStop(
+  source: Pick<SourceRow, 'ingestion_type' | 'is_official_gov'>,
+): boolean {
+  return source.ingestion_type === 'rss' && !source.is_official_gov;
+}
+
+export function trimAtFirstExisting(
+  candidates: Candidate[],
+  existingHashes: Set<string>,
+  allowEarlyStop: boolean,
+): Candidate[] {
+  if (!allowEarlyStop) {
+    return candidates.filter((c) => !existingHashes.has(c.urlHash));
+  }
+  const fresh: Candidate[] = [];
+  for (const c of candidates) {
+    if (existingHashes.has(c.urlHash)) break;
+    fresh.push(c);
+  }
+  return fresh;
 }
 
 /** Normalize raw items into candidates (canonical URL, hash, Jamaica timestamp, classification). */

@@ -5,7 +5,7 @@ import { classifyArticle, detectParish } from '../src/lib/classify';
 import { fingerprint, similarity, TEXT_MATCH_THRESHOLD } from '../src/lib/similarity';
 import { neutralHeadlineFor, neutralSummaryFrom, neutralizeHeadline } from '../src/lib/neutral';
 import { parseFeed } from '../src/fetchers/rss';
-import { normalizeItems } from '../src/ingest';
+import { normalizeItems, supportsReverseChronEarlyStop, trimAtFirstExisting } from '../src/ingest';
 import { assignCandidates, pickClusterImage, toWorkingClusters } from '../src/cluster';
 import { normalizeImageUrl } from '../src/lib/image';
 import {
@@ -319,5 +319,35 @@ describe('RSS parser', () => {
 
     expect(cleanSnippet('PR_2026_12_Budget_Updated.pdf')).toBeNull();
     expect(cleanSnippet('MOFPS_Release_Updated')).toBeNull();
+  });
+
+  it('applies safe early-stop only on reverse-chronological non-gov RSS feeds', () => {
+    expect(supportsReverseChronEarlyStop({ ingestion_type: 'rss', is_official_gov: false })).toBe(true);
+    expect(supportsReverseChronEarlyStop({ ingestion_type: 'rss', is_official_gov: true })).toBe(false);
+    expect(supportsReverseChronEarlyStop({ ingestion_type: 'html_scrape', is_official_gov: false })).toBe(false);
+    expect(supportsReverseChronEarlyStop({ ingestion_type: 'wp_json', is_official_gov: false })).toBe(false);
+
+    const mk = (urlHash: string) => ({
+      sourceId: 's1',
+      sourceSlug: 'observer',
+      title: 'Story ' + urlHash,
+      canonicalUrl: 'https://example.com/' + urlHash,
+      urlHash,
+      snippet: null,
+      imageUrl: null,
+      videoUrl: null,
+      publishedAt: '2026-12-28T10:00:00-05:00',
+      category: 'General' as const,
+      parish: null,
+      isGovProgram: false,
+    });
+    const candidates = [mk('new-1'), mk('seen-2'), mk('new-after-pinned')];
+    const existing = new Set(['seen-2']);
+
+    expect(trimAtFirstExisting(candidates, existing, true).map((c) => c.urlHash)).toEqual(['new-1']);
+    expect(trimAtFirstExisting(candidates, existing, false).map((c) => c.urlHash)).toEqual([
+      'new-1',
+      'new-after-pinned',
+    ]);
   });
 });

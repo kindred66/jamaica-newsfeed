@@ -1,12 +1,39 @@
 import { getPublicSupabase } from './supabase';
 import type { AdPlacement, AdSlotName, ArticleLink, StoryClusterItem } from './types';
 
-export async function fetchStoryClusters(
+export interface FeedCursor {
+  lastUpdatedAt: string;
+  id: string;
+}
+
+export function encodeFeedCursor(cursor: FeedCursor): string {
+  return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
+}
+
+export function decodeFeedCursor(raw?: string | null): FeedCursor | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Partial<FeedCursor>;
+    if (
+      typeof parsed.lastUpdatedAt === 'string' &&
+      typeof parsed.id === 'string' &&
+      /^[0-9a-f-]{36}$/i.test(parsed.id) &&
+      !Number.isNaN(Date.parse(parsed.lastUpdatedAt))
+    ) {
+      return { lastUpdatedAt: parsed.lastUpdatedAt, id: parsed.id };
+    }
+  } catch {
+    // ignore malformed cursor
+  }
+  return null;
+}
+
+export async function fetchStoryClustersPage(
   limit = 60,
-  opts?: { govOnly?: boolean; days?: number; category?: string },
-): Promise<StoryClusterItem[]> {
+  opts?: { govOnly?: boolean; days?: number; category?: string; cursor?: string | null; offset?: number },
+): Promise<{ clusters: StoryClusterItem[]; nextCursor: string | null }> {
   const supabase = getPublicSupabase();
-  if (!supabase) return [];
+  if (!supabase) return { clusters: [], nextCursor: null };
 
   let query = supabase
     .from('story_clusters')
@@ -53,16 +80,35 @@ export async function fetchStoryClusters(
     query = query.gte('last_updated_at', sinceIso);
   }
 
-  const { data, error } = await query
+  const decoded = decodeFeedCursor(opts?.cursor);
+  if (decoded) {
+    query = query.or(
+      `last_updated_at.lt.${decoded.lastUpdatedAt},and(last_updated_at.eq.${decoded.lastUpdatedAt},id.lt.${decoded.id})`,
+    );
+  }
+
+  query = query
     .order('last_updated_at', { ascending: false })
-    .limit(limit);
+    .order('id', { ascending: false });
+
+  if (!decoded && opts?.offset && opts.offset > 0) {
+    query = query.range(opts.offset, opts.offset + limit);
+  } else {
+    query = query.limit(limit + 1);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     console.error('Failed to fetch story_clusters:', error.message);
-    return [];
+    return { clusters: [], nextCursor: null };
   }
 
-  return (data ?? []).map((row) => {
+  const rows = data ?? [];
+  const hasMore = rows.length > limit;
+  const sliced = hasMore ? rows.slice(0, limit) : rows;
+
+  const clusters = sliced.map((row) => {
     const rawArticles = (row.articles ?? []) as unknown as Array<{
       id: string;
       title: string;
@@ -123,6 +169,22 @@ export async function fetchStoryClusters(
       articles,
     };
   });
+
+  const last = clusters[clusters.length - 1];
+  const nextCursor =
+    hasMore && last
+      ? encodeFeedCursor({ lastUpdatedAt: last.last_updated_at, id: last.id })
+      : null;
+
+  return { clusters, nextCursor };
+}
+
+export async function fetchStoryClusters(
+  limit = 60,
+  opts?: { govOnly?: boolean; days?: number; category?: string; cursor?: string | null; offset?: number },
+): Promise<StoryClusterItem[]> {
+  const { clusters } = await fetchStoryClustersPage(limit, opts);
+  return clusters;
 }
 
 export async function fetchActiveSourceCount(): Promise<number> {

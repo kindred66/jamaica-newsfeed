@@ -11,7 +11,7 @@ export function createSupabaseAdmin(env: Env): SupabaseClient {
 export async function getActiveSources(db: SupabaseClient): Promise<SourceRow[]> {
   const { data, error, status, statusText } = await db
     .from('sources')
-    .select('id, slug, name, feed_url, ingestion_type, is_official_gov, etag, last_modified, is_active, poll_interval_minutes, last_polled_at')
+    .select('id, slug, name, feed_url, ingestion_type, is_official_gov, etag, last_modified, content_hash, last_status, is_active, poll_interval_minutes, last_polled_at')
     .eq('is_active', true)
     .order('slug');
   if (error) {
@@ -24,12 +24,19 @@ export async function updateSourcePollState(
   db: SupabaseClient,
   sourceId: string,
   polledAtIso: string,
-  validators?: { etag: string | null; lastModified: string | null },
+  validators?: {
+    etag: string | null;
+    lastModified: string | null;
+    contentHash?: string | null;
+    lastStatus?: number | null;
+  },
 ): Promise<void> {
   const patch: Record<string, unknown> = { last_polled_at: polledAtIso };
   if (validators) {
     patch.etag = validators.etag;
     patch.last_modified = validators.lastModified;
+    if (validators.contentHash !== undefined) patch.content_hash = validators.contentHash;
+    if (validators.lastStatus !== undefined) patch.last_status = validators.lastStatus;
   }
   const { error } = await db.from('sources').update(patch).eq('id', sourceId);
   if (error) console.warn(`Failed to update poll state for ${sourceId}:`, error.message);

@@ -74,6 +74,7 @@ export function NewsFeedClient({
   const [isOffline, setIsOffline] = useState(false);
   const [showOlder, setShowOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderCursor, setOlderCursor] = useState<string | null>(null);
 
   const syncUrl = (
     nextTab: NavTab,
@@ -299,11 +300,32 @@ export function NewsFeedClient({
     setLoadingOlder(true);
     setShowOlder(true);
     try {
-      const res = await fetch('/api/feed?limit=200');
+      const params = new URLSearchParams({ limit: '100', days: '90' });
+      if (olderCursor) {
+        params.set('cursor', olderCursor);
+      }
+      const res = await fetch(`/api/feed?${params.toString()}`);
       if (res.ok) {
-        const data = (await res.json()) as { clusters?: StoryClusterItem[]; totalSources?: number };
+        const data = (await res.json()) as {
+          clusters?: StoryClusterItem[];
+          nextCursor?: string | null;
+          totalSources?: number;
+        };
         if (Array.isArray(data.clusters) && data.clusters.length > 0) {
-          setClusters(data.clusters);
+          setClusters((prev) => {
+            const seen = new Set(prev.map((c) => c.id));
+            const merged = [...prev];
+            for (const c of data.clusters ?? []) {
+              if (!seen.has(c.id)) {
+                seen.add(c.id);
+                merged.push(c);
+              }
+            }
+            return merged.sort(
+              (a, b) => new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime(),
+            );
+          });
+          setOlderCursor(data.nextCursor ?? null);
           if (typeof data.totalSources === 'number') setTotalSources(data.totalSources);
         }
       }

@@ -12,7 +12,7 @@ export function extractYouTubeChannelId(feedUrl: string): string | null {
     // ignore invalid URL
   }
   const match = feedUrl.match(/channel\/(UC[a-zA-Z0-9_-]{20,})/);
-  return match ? match[1] : null;
+  return match?.[1] ?? null;
 }
 
 /**
@@ -29,7 +29,8 @@ export function parseRelativeYouTubeTime(text: string | null | undefined, now: D
   const value = Number(m[1]);
   if (!Number.isFinite(value)) return null;
 
-  const unit = m[2];
+  const unit = m[2] ?? '';
+  if (!unit) return null;
   const unitMs = unit.startsWith('mo')
     ? 30 * 86_400_000
     : unit.startsWith('s')

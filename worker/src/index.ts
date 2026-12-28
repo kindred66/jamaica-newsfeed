@@ -1,5 +1,6 @@
 import type { Candidate, Env, SourceRow } from './types';
-import { fetchSource, normalizeItems } from './ingest';
+import { fetchSource, normalizeItems, supportsReverseChronEarlyStop, trimAtFirstExisting } from './ingest';
+import { HttpError } from './fetchers/http';
 import { fetchArticleMedia, fetchOgImage } from './fetchers/og';
 import { assignCandidates, notificationEvents, pickClusterImage, toWorkingClusters } from './cluster';
 import { classifyArticle } from './lib/classify';
@@ -87,7 +88,12 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
     try {
       const outcome = await fetchSource(source);
       if (outcome.kind === 'not_modified') {
-        await updateSourcePollState(db, source.id, nowIso);
+        await updateSourcePollState(db, source.id, nowIso, {
+          etag: outcome.etag,
+          lastModified: outcome.lastModified,
+          contentHash: outcome.contentHash,
+          lastStatus: outcome.status,
+        });
         states.push({
           source,
           status: 'not_modified',
@@ -103,6 +109,8 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
       await updateSourcePollState(db, source.id, nowIso, {
         etag: outcome.etag,
         lastModified: outcome.lastModified,
+        contentHash: outcome.contentHash,
+        lastStatus: outcome.status,
       });
 
       states.push({
@@ -116,7 +124,12 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
     } catch (err) {
       const msg = (err as Error).message || 'Unknown fetch error';
       console.error(`[${source.slug}] fetch failed:`, msg);
-      await updateSourcePollState(db, source.id, nowIso);
+      await updateSourcePollState(db, source.id, nowIso, {
+        etag: source.etag,
+        lastModified: source.last_modified,
+        contentHash: source.content_hash,
+        lastStatus: err instanceof HttpError ? err.status : 500,
+      });
       states.push({
         source,
         status: 'error',
@@ -139,7 +152,16 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
   if (existingWithImages.length > 0) {
     await backfillArticleImages(db, existingWithImages);
   }
-  const freshCandidates = [...uniqueByHash.values()].filter((c) => !existingHashes.has(c.urlHash));
+  const seenFreshHashes = new Set<string>();
+  const freshCandidates: Candidate[] = [];
+  for (const s of states) {
+    const trimmed = trimAtFirstExisting(s.candidates, existingHashes, supportsReverseChronEarlyStop(s.source));
+    for (const c of trimmed) {
+      if (seenFreshHashes.has(c.urlHash)) continue;
+      seenFreshHashes.add(c.urlHash);
+      freshCandidates.push(c);
+    }
+  }
 
   let newClusters = 0;
   let updatedClusters = 0;
