@@ -384,14 +384,18 @@ export function NewsFeedClient({
           )}
 
           {/* Category Filter Pills with Desktop Scroll Arrows & Edge Fades */}
-          {activeTab === 'all' && (
+          {(activeTab === 'home' || activeTab === 'all') && (
             <div className="mt-3">
               <HorizontalScrollRow className="gap-2 pb-0.5" label="Category filters">
                 {prefs.homeParish && (
                   <button
                     type="button"
                     onClick={() =>
-                      setSelectedParish((cur) => (cur === prefs.homeParish ? null : prefs.homeParish))
+                      setSelectedParish((cur) => {
+                        const next = cur === prefs.homeParish ? null : prefs.homeParish;
+                        if (next) setActiveTab('all');
+                        return next;
+                      })
                     }
                     className={
                       selectedParish === prefs.homeParish
@@ -405,12 +409,15 @@ export function NewsFeedClient({
 
                 {FEED_CATEGORIES.filter((cat) => !prefs.mutedCategories.includes(cat)).map(
                   (category) => {
-                    const active = selectedCategory === category;
+                    const active = activeTab === 'all' && selectedCategory === category;
                     return (
                       <button
                         key={category}
                         type="button"
-                        onClick={() => setSelectedCategory(category)}
+                        onClick={() => {
+                          setSelectedCategory(category);
+                          setActiveTab('all');
+                        }}
                         className={
                           active
                             ? 'shrink-0 rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3.5 py-1.5 text-xs font-bold text-[#060708] shadow-sm shadow-[#009B3A]/30'
@@ -426,7 +433,7 @@ export function NewsFeedClient({
             </div>
           )}
 
-          {selectedParish && activeTab === 'all' && (
+          {selectedParish && (activeTab === 'home' || activeTab === 'all') && (
             <div className="mt-2.5 flex items-center gap-2 text-xs">
               <span className="text-zinc-400">Filtered by parish:</span>
               <button
