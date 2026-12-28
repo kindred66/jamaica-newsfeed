@@ -109,7 +109,7 @@ export function GetAppClient() {
                 <button
                   type="button"
                   onClick={handleInstallClick}
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#009B3A] to-emerald-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#009B3A]/30 ring-1 ring-[#FED100]/40 transition hover:brightness-110"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#009B3A] to-emerald-400 px-5 py-3 text-sm font-bold text-[#0A0A0A] shadow-lg shadow-[#009B3A]/30 ring-1 ring-[#FED100]/40 transition hover:brightness-110"
                 >
                   Install App
                 </button>
@@ -132,7 +132,7 @@ export function GetAppClient() {
                   onClick={() => setPlatformTab('android')}
                   className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                     platformTab === 'android'
-                      ? 'bg-[#009B3A] text-white'
+                      ? 'bg-[#009B3A] text-[#0A0A0A]'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >

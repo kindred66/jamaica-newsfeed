@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   FEED_CATEGORIES,
   type AdPlacement,
@@ -56,6 +57,7 @@ export function NewsFeedClient({
   totalSources: initialTotalSources = 6,
   initialTab = 'home',
 }: NewsFeedClientProps) {
+  const router = useRouter();
   const [clusters, setClusters] = useState<StoryClusterItem[]>(initialClusters);
   const [totalSources, setTotalSources] = useState(initialTotalSources);
   const [activeTab, setActiveTab] = useState<NavTab>(initialTab);
@@ -71,6 +73,55 @@ export function NewsFeedClient({
   const [isOffline, setIsOffline] = useState(false);
   const [showOlder, setShowOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+
+  const syncUrl = (
+    nextTab: NavTab,
+    nextCategory: FeedCategoryFilter,
+    nextParish: string | null,
+  ) => {
+    const params = new URLSearchParams();
+    if (nextCategory !== 'All') {
+      params.set('category', nextCategory);
+    } else if (nextTab !== 'home') {
+      params.set('tab', nextTab);
+    }
+    if (nextParish) {
+      params.set('parish', nextParish);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/?${qs}` : '/', { scroll: false });
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const paramCat = params.get('category');
+    const paramTab = params.get('tab');
+    const paramParish = params.get('parish');
+    const paramQ = params.get('q');
+
+    queueMicrotask(() => {
+      if (paramCat && (FEED_CATEGORIES as readonly string[]).includes(paramCat)) {
+        setSelectedCategory(paramCat as FeedCategoryFilter);
+        setActiveTab('all');
+      } else if (
+        paramTab === 'all' ||
+        paramTab === 'gov' ||
+        paramTab === 'parishes' ||
+        paramTab === 'saved'
+      ) {
+        setActiveTab(paramTab);
+      }
+      if (paramParish && ALL_PARISHES.includes(paramParish as (typeof ALL_PARISHES)[number])) {
+        setSelectedParish(paramParish);
+        setActiveTab('all');
+      }
+      if (paramQ) {
+        setQuery(paramQ);
+        setSearchOpen(true);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     if (searchOpen) {
@@ -260,6 +311,7 @@ export function NewsFeedClient({
   const openParishFeed = (parish: string) => {
     setSelectedParish(parish);
     setActiveTab('all');
+    syncUrl('all', selectedCategory, parish);
   };
 
   const isHomeDashboard =
@@ -392,13 +444,13 @@ export function NewsFeedClient({
                   <button
                     type="button"
                     aria-pressed={selectedParish === prefs.homeParish}
-                    onClick={() =>
-                      setSelectedParish((cur) => {
-                        const next = cur === prefs.homeParish ? null : prefs.homeParish;
-                        if (next) setActiveTab('all');
-                        return next;
-                      })
-                    }
+                    onClick={() => {
+                      const nextParish = selectedParish === prefs.homeParish ? null : prefs.homeParish;
+                      const nextTab: NavTab = nextParish ? 'all' : activeTab;
+                      setSelectedParish(nextParish);
+                      if (nextParish) setActiveTab('all');
+                      syncUrl(nextTab, selectedCategory, nextParish);
+                    }}
                     className={
                       selectedParish === prefs.homeParish
                         ? 'shrink-0 rounded-full bg-[#FED100] px-3.5 py-1.5 text-xs font-bold text-[#060708] shadow-sm'
@@ -411,7 +463,10 @@ export function NewsFeedClient({
 
                 {FEED_CATEGORIES.filter((cat) => !prefs.mutedCategories.includes(cat)).map(
                   (category) => {
-                    const active = activeTab === 'all' && selectedCategory === category;
+                    const active =
+                      category === 'All'
+                        ? activeTab === 'home' || (activeTab === 'all' && selectedCategory === 'All')
+                        : activeTab === 'all' && selectedCategory === category;
                     return (
                       <button
                         key={category}
@@ -420,6 +475,7 @@ export function NewsFeedClient({
                         onClick={() => {
                           setSelectedCategory(category);
                           setActiveTab('all');
+                          syncUrl('all', category, selectedParish);
                         }}
                         className={
                           active
@@ -647,6 +703,12 @@ export function NewsFeedClient({
           >
             Report a broken link / Suggest a source
           </button>
+          <p className="mt-1 w-full text-xs text-zinc-400">
+            © 2026 My Jamaica News Feed ·{' '}
+            <Link href="/feedback" className="underline-offset-4 hover:text-[#FED100] hover:underline">
+              Contact &amp; Suggestions
+            </Link>
+          </p>
         </footer>
       </main>
 
@@ -691,15 +753,20 @@ export function NewsFeedClient({
                   if (item.id === 'videos') {
                     setActiveTab('all');
                     setSelectedCategory('Videos');
+                    syncUrl('all', 'Videos', selectedParish);
                   } else if (item.id === 'all') {
+                    const nextCat = selectedCategory === 'Videos' ? 'All' : selectedCategory;
                     setActiveTab('all');
                     if (selectedCategory === 'Videos') setSelectedCategory('All');
+                    syncUrl('all', nextCat, selectedParish);
                   } else if (item.id === 'home') {
                     setActiveTab('home');
                     setSelectedCategory('All');
                     setSelectedParish(null);
+                    syncUrl('home', 'All', null);
                   } else {
                     setActiveTab(item.id);
+                    syncUrl(item.id, 'All', selectedParish);
                   }
                 }}
                 className={

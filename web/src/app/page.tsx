@@ -1,7 +1,7 @@
 import { fetchActiveAds, fetchActiveSourceCount, fetchStoryClusters } from '@/lib/queries';
 import { NewsFeedClient } from '@/components/NewsFeedClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.myjamaicanewsfeed.com';
 
@@ -32,15 +32,7 @@ const JSON_LD = {
   ],
 };
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tab?: string }>;
-}) {
-  const params = await searchParams;
-  const initialTab =
-    params.tab === 'gov' ? 'gov' : params.tab === 'all' ? 'all' : 'home';
-
+export default async function HomePage() {
   const [clusters, ads, totalSources] = await Promise.all([
     fetchStoryClusters(120),
     fetchActiveAds(),
@@ -57,7 +49,7 @@ export default async function HomePage({
         initialClusters={clusters}
         ads={ads}
         totalSources={totalSources}
-        initialTab={initialTab}
+        initialTab="home"
       />
     </>
   );

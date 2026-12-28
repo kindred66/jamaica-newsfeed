@@ -21,14 +21,14 @@ export const metadata: Metadata = {
     title: 'My Jamaica News Feed — News From Yaad',
     description:
       'Multi-source Jamaican news, government notices, and public alerts from trusted Jamaican newsrooms.',
-    images: [{ url: '/logo-icon.png', width: 2048, height: 2048, alt: 'My Jamaica News Feed' }],
+    images: [{ url: '/og-card.png', width: 1200, height: 630, alt: 'My Jamaica News Feed — News From Yaad' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'My Jamaica News Feed — News From Yaad',
     description:
       'Multi-source Jamaican news, government notices, and public alerts from trusted Jamaican newsrooms.',
-    images: ['/logo-icon.png'],
+    images: ['/og-card.png'],
   },
   manifest: '/manifest.json',
   appleWebApp: {
