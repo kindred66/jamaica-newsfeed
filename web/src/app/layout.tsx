@@ -9,7 +9,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.myjamaicanewsf
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'My Jamaica News Feed — News From Yaad',
-  description: 'My Jamaica News Feed — News From Yaad',
+  description:
+    'Multi-source Jamaican news, government notices, and public alerts aggregated from Jamaica Observer, Jamaica Gleaner, Nationwide 90FM, JIS, and TVJ.',
   alternates: {
     canonical: '/',
   },
@@ -18,13 +19,15 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: 'My Jamaica News Feed',
     title: 'My Jamaica News Feed — News From Yaad',
-    description: 'News From Yaad',
+    description:
+      'Multi-source Jamaican news, government notices, and public alerts from trusted Jamaican newsrooms.',
     images: [{ url: '/logo-icon.png', width: 2048, height: 2048, alt: 'My Jamaica News Feed' }],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'My Jamaica News Feed — News From Yaad',
-    description: 'News From Yaad',
+    description:
+      'Multi-source Jamaican news, government notices, and public alerts from trusted Jamaican newsrooms.',
     images: ['/logo-icon.png'],
   },
   manifest: '/manifest.json',
@@ -34,13 +37,16 @@ export const metadata: Metadata = {
     title: 'My Jamaica News Feed',
   },
   icons: {
-    icon: [{ url: '/favicon.png', type: 'image/png' }],
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.png', type: 'image/png' },
+    ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#060708',
+  themeColor: '#0A0A0A',
   width: 'device-width',
   initialScale: 1,
 };
@@ -52,6 +58,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} dark h-full antialiased`}>
+      <head>
+        <link rel="preconnect" href="https://www.jamaicaobserver.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://jamaica-gleaner.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://jis.gov.jm" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://i.ytimg.com" crossOrigin="anonymous" />
+      </head>
       <body className="min-h-full bg-[#060708] text-zinc-100 font-sans selection:bg-[#009B3A]/40 selection:text-[#FED100]">
         <a
           href="#main-content"

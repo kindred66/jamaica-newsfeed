@@ -9,6 +9,7 @@ interface ArticleThumbnailProps {
   sourceLabel?: string;
   articleUrl?: string;
   variant?: 'card' | 'trending' | 'wire';
+  priority?: boolean;
 }
 
 export function ArticleThumbnail({
@@ -17,6 +18,7 @@ export function ArticleThumbnail({
   sourceLabel,
   articleUrl,
   variant = 'card',
+  priority = false,
 }: ArticleThumbnailProps) {
   const [failed, setFailed] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -38,7 +40,8 @@ export function ArticleThumbnail({
         alt=""
         width={imgDim}
         height={variant === 'trending' ? 128 : imgDim}
-        loading="lazy"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
         className={`${sizeClass} bg-white/[0.06] object-cover ring-1 ring-white/10`}

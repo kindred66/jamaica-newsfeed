@@ -20,7 +20,7 @@ const SHORT_OUTLET: Record<string, string> = {
   'western-mirror': 'Western Mirror',
 };
 
-function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
+function TrendingCard({ cluster, priority = false }: { cluster: StoryClusterItem; priority?: boolean }) {
   const thumb =
     cluster.articles.find(
       (a) => Boolean(a.image_url) && !a.video_url && !a.source?.slug?.endsWith('-yt'),
@@ -40,6 +40,7 @@ function TrendingCard({ cluster }: { cluster: StoryClusterItem }) {
           sourceLabel={leadLabel}
           articleUrl={lead?.canonical_url}
           variant="trending"
+          priority={priority}
         />
 
         <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
@@ -94,8 +95,8 @@ export function TrendingStrip({ clusters }: { clusters: StoryClusterItem[] }) {
       </div>
 
       <HorizontalScrollRow className="snap-x snap-mandatory gap-3 pb-1" label="Trending Now stories">
-        {clusters.map((c) => (
-          <TrendingCard key={c.id} cluster={c} />
+        {clusters.map((c, idx) => (
+          <TrendingCard key={c.id} cluster={c} priority={idx < 2} />
         ))}
       </HorizontalScrollRow>
     </section>
