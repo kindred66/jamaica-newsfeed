@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { StoryClusterItem } from '@/lib/types';
-import { formatRelativeJamaica } from '@/lib/time';
+import { formatRelativeJamaica, formatShortDateJamaica } from '@/lib/time';
 import { ArticleThumbnail } from './ArticleThumbnail';
 import { extractYouTubeId, VideoModal } from './VideoModal';
 
@@ -103,6 +103,11 @@ export function StoryCard({
 }: StoryCardProps) {
   const badgeStyle = CATEGORY_STYLE[cluster.category] ?? CATEGORY_STYLE.General;
   const timeLabel = formatRelativeJamaica(cluster.last_updated_at);
+  const shortDate = formatShortDateJamaica(cluster.last_updated_at);
+  const displayTime =
+    timeLabel && shortDate && timeLabel !== shortDate
+      ? `${timeLabel} · ${shortDate}`
+      : timeLabel;
   const thumbnailUrl =
     cluster.articles.find(
       (a) => Boolean(a.image_url) && !a.video_url && !a.source?.slug?.endsWith('-yt'),
@@ -187,10 +192,10 @@ export function StoryCard({
           <time
             dateTime={cluster.last_updated_at}
             suppressHydrationWarning
-            className="mr-0.5 text-[11px] font-medium tabular-nums text-zinc-400"
+            className="mr-0.5 text-xs font-medium tabular-nums text-zinc-400"
             title={new Date(cluster.last_updated_at).toLocaleString('en-JM', { timeZone: 'America/Jamaica' })}
           >
-            {timeLabel}
+            {displayTime}
           </time>
 
           <button

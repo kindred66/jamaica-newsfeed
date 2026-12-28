@@ -128,8 +128,8 @@ export function UtilityStrip({ variant = 'card' }: { variant?: 'mobile' | 'sideb
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#009B3A]" aria-hidden="true" />
           <span className="font-semibold text-white">{clock.time}</span>
-          <span className="text-zinc-500">EST</span>
-          <span className="text-zinc-600">·</span>
+          <span className="text-zinc-400">EST</span>
+          <span className="text-zinc-500">·</span>
           <span className="text-zinc-400">{clock.date}</span>
         </div>
 
@@ -216,8 +216,9 @@ export function UtilityStrip({ variant = 'card' }: { variant?: 'mobile' | 'sideb
               <button
                 key={code}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setCurrency(code)}
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100] ${
+                className={`min-h-[26px] min-w-[34px] rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100] ${
                   active
                     ? 'bg-[#FED100] text-black'
                     : 'text-zinc-400 hover:text-white'

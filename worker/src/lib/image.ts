@@ -10,7 +10,10 @@ export function normalizeImageUrl(
   baseUrl?: string,
 ): string | null {
   if (!raw) return null;
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
+  while (/&amp;/i.test(trimmed)) {
+    trimmed = trimmed.replace(/&amp;/gi, '&');
+  }
   if (!trimmed || /^data:/i.test(trimmed)) return null;
 
   let resolved: URL;

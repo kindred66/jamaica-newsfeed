@@ -57,7 +57,7 @@ export function LiveWireFeed({ clusters }: { clusters: StoryClusterItem[] }) {
               className="group flex items-start justify-between gap-3 py-2.5 first:pt-1 last:pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100] rounded-lg"
             >
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
                   {org.logoUrl ? (
                     <img
                       src={org.logoUrl}
@@ -73,14 +73,14 @@ export function LiveWireFeed({ clusters }: { clusters: StoryClusterItem[] }) {
                     </span>
                   )}
                   <span className="font-medium text-zinc-300">{sourceName}</span>
-                  <span className="text-zinc-600" aria-hidden="true">·</span>
-                  <span className="tabular-nums text-zinc-500">
+                  <span className="text-zinc-500" aria-hidden="true">·</span>
+                  <span className="tabular-nums text-zinc-400">
                     {formatRelativeTime(cluster.last_updated_at)}
                   </span>
                   {cluster.parish_region && (
                     <>
-                      <span className="text-zinc-600" aria-hidden="true">·</span>
-                      <span className="text-zinc-500">{cluster.parish_region}</span>
+                      <span className="text-zinc-500" aria-hidden="true">·</span>
+                      <span className="text-zinc-400">{cluster.parish_region}</span>
                     </>
                   )}
                 </div>

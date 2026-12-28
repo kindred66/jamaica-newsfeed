@@ -64,7 +64,7 @@ function PickRow({ cluster }: { cluster: StoryClusterItem }) {
         </h3>
 
         {/* Muted timestamp + parish */}
-        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-zinc-500 tabular-nums">
+        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-zinc-400 tabular-nums">
           <span>{formatRelativeTime(cluster.last_updated_at)}</span>
           {cluster.parish_region && (
             <>

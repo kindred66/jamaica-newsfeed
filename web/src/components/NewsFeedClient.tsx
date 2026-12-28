@@ -391,6 +391,7 @@ export function NewsFeedClient({
                 {prefs.homeParish && (
                   <button
                     type="button"
+                    aria-pressed={selectedParish === prefs.homeParish}
                     onClick={() =>
                       setSelectedParish((cur) => {
                         const next = cur === prefs.homeParish ? null : prefs.homeParish;
@@ -415,6 +416,7 @@ export function NewsFeedClient({
                       <button
                         key={category}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => {
                           setSelectedCategory(category);
                           setActiveTab('all');
@@ -451,8 +453,13 @@ export function NewsFeedClient({
       </header>
 
       {/* Main Content */}
-      <main id="main-content" className="mx-auto max-w-3xl space-y-4 px-4 pt-4">
+      <main id="main-content" className="mx-auto max-w-3xl scroll-mt-28 space-y-4 px-4 pt-4">
         <AdSlot slot="top_banner" ads={ads} />
+        <p className="sr-only" aria-live="polite">
+          {activeTab === 'home'
+            ? 'Showing Jamaica News Feed Home dashboard'
+            : `Showing ${filteredClusters.length} ${filteredClusters.length === 1 ? 'story' : 'stories'}${selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}`}
+        </p>
 
         {activeTab === 'gov' && (
           <>
@@ -493,7 +500,11 @@ export function NewsFeedClient({
             })}
           </section>
         ) : filteredClusters.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-3xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center"
+          >
             <p className="text-sm font-semibold text-zinc-200">
               {activeTab === 'saved'
                 ? 'No saved stories yet.'
@@ -591,48 +602,48 @@ export function NewsFeedClient({
         )}
 
         {/* Minimal Footer */}
-        <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-3 text-center text-xs text-zinc-500">
+        <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 pt-3 text-center text-xs text-zinc-400">
           <WhatsAppChannelCta variant="footer" />
-          <span aria-hidden="true" className="text-zinc-700">
+          <span aria-hidden="true" className="text-zinc-600">
             •
           </span>
           <Link
             href="/feedback"
-            className="font-medium text-[#FED100]/90 underline-offset-4 hover:text-[#FED100] hover:underline"
+            className="inline-flex min-h-[28px] items-center px-1.5 font-medium text-[#FED100] underline-offset-4 hover:underline"
           >
             Beta Feedback
           </Link>
-          <span aria-hidden="true" className="text-zinc-700">
+          <span aria-hidden="true" className="text-zinc-600">
             •
           </span>
-          <Link href="/get-app" className="underline-offset-4 hover:text-[#FED100] hover:underline">
+          <Link href="/get-app" className="inline-flex min-h-[28px] items-center px-1.5 underline-offset-4 hover:text-[#FED100] hover:underline">
             Get App
           </Link>
-          <span aria-hidden="true" className="text-zinc-700">
+          <span aria-hidden="true" className="text-zinc-600">
             •
           </span>
-          <Link href="/about" className="underline-offset-4 hover:text-zinc-300 hover:underline">
+          <Link href="/about" className="inline-flex min-h-[28px] items-center px-1.5 underline-offset-4 hover:text-zinc-200 hover:underline">
             About
           </Link>
-          <span aria-hidden="true" className="text-zinc-700">
+          <span aria-hidden="true" className="text-zinc-600">
             •
           </span>
-          <Link href="/privacy" className="underline-offset-4 hover:text-zinc-300 hover:underline">
+          <Link href="/privacy" className="inline-flex min-h-[28px] items-center px-1.5 underline-offset-4 hover:text-zinc-200 hover:underline">
             Privacy
           </Link>
-          <span aria-hidden="true" className="text-zinc-700">
+          <span aria-hidden="true" className="text-zinc-600">
             •
           </span>
-          <Link href="/terms" className="underline-offset-4 hover:text-zinc-300 hover:underline">
+          <Link href="/terms" className="inline-flex min-h-[28px] items-center px-1.5 underline-offset-4 hover:text-zinc-200 hover:underline">
             Terms
           </Link>
-          <span aria-hidden="true" className="text-zinc-700">
+          <span aria-hidden="true" className="text-zinc-600">
             •
           </span>
           <button
             type="button"
             onClick={() => setFeedbackOpen(true)}
-            className="underline-offset-4 hover:text-zinc-300 hover:underline"
+            className="inline-flex min-h-[28px] items-center px-1.5 underline-offset-4 hover:text-zinc-200 hover:underline"
           >
             Report a broken link / Suggest a source
           </button>
@@ -693,8 +704,8 @@ export function NewsFeedClient({
                 }}
                 className={
                   active
-                    ? 'flex items-center justify-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-2 py-2 text-[10px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition-colors sm:gap-1.5 sm:px-3.5 sm:text-xs'
-                    : 'flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2 text-[10px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3 sm:text-xs'
+                    ? 'flex min-h-[36px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-2 py-2 text-[11px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition-colors sm:gap-1.5 sm:px-3.5 sm:text-xs'
+                    : 'flex min-h-[36px] items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3 sm:text-xs'
                 }
               >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" stroke="currentColor" strokeWidth="2">

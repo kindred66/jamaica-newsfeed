@@ -104,10 +104,10 @@ export function EmergencyAlertStrip({ clusters, trending }: EmergencyAlertStripP
   const tagStyle = (tag: TickerItem['tag']) => {
     if (tag === 'JCF') return 'bg-rose-500 text-white';
     if (tag === 'ALERT') return 'bg-amber-400 text-zinc-950';
-    return 'bg-[#009B3A] text-white';
+    return 'bg-[#009B3A] text-[#060708]';
   };
 
-  const renderSequence = (copyKey: string) =>
+  const renderSequence = (copyKey: string, hiddenDuplicate = false) =>
     items.map((item) => {
       const content = (
         <span className="inline-flex items-center gap-2 whitespace-nowrap px-4">
@@ -117,7 +117,7 @@ export function EmergencyAlertStrip({ clusters, trending }: EmergencyAlertStripP
             {item.tag === 'JCF' ? 'JCF Alert' : item.tag}
           </span>
           <span className="font-medium text-zinc-100 hover:text-[#FED100]">{item.headline}</span>
-          <span aria-hidden="true" className="text-zinc-600">
+          <span aria-hidden="true" className="text-zinc-400">
             •
           </span>
         </span>
@@ -129,6 +129,7 @@ export function EmergencyAlertStrip({ clusters, trending }: EmergencyAlertStripP
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
+          tabIndex={hiddenDuplicate ? -1 : undefined}
           className="inline-flex items-center transition-colors"
         >
           {content}
@@ -161,9 +162,9 @@ export function EmergencyAlertStrip({ clusters, trending }: EmergencyAlertStripP
             className="animate-ticker items-center"
             style={{ animationDuration: `${Math.max(70, items.length * 14)}s` }}
           >
-            <div className="flex items-center">{renderSequence('a')}</div>
+            <div className="flex items-center">{renderSequence('a', false)}</div>
             <div className="flex items-center" aria-hidden="true">
-              {renderSequence('b')}
+              {renderSequence('b', true)}
             </div>
           </div>
         </div>
@@ -172,7 +173,7 @@ export function EmergencyAlertStrip({ clusters, trending }: EmergencyAlertStripP
           type="button"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss live ticker"
-          className="shrink-0 rounded-full p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
         >
           ✕
         </button>

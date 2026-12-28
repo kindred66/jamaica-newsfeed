@@ -5,9 +5,13 @@ const TRACKING_PARAM = /^(utm_[a-z0-9_]+|fbclid|gclid|dclid|gbraid|wbraid|msclki
  * tracking params removed, remaining params sorted.
  */
 export function canonicalizeUrl(raw: string, base?: string): string | null {
+  let cleaned = raw.trim();
+  while (/&amp;/i.test(cleaned)) {
+    cleaned = cleaned.replace(/&amp;/gi, '&');
+  }
   let url: URL;
   try {
-    url = new URL(raw.trim(), base);
+    url = new URL(cleaned, base);
   } catch {
     return null;
   }
@@ -15,6 +19,7 @@ export function canonicalizeUrl(raw: string, base?: string): string | null {
 
   url.hash = '';
   url.hostname = url.hostname.toLowerCase();
+  url.pathname = url.pathname.replace(/%2e/gi, '.');
   if (url.protocol === 'http:') url.protocol = 'https:';
   if ((url.protocol === 'https:' && url.port === '443') || url.port === '80') url.port = '';
 

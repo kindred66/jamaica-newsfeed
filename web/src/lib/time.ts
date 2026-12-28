@@ -1,3 +1,13 @@
+export function formatShortDateJamaica(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return '';
+  return new Intl.DateTimeFormat('en-JM', {
+    timeZone: 'America/Jamaica',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(then));
+}
+
 export function formatRelativeJamaica(iso: string): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '';
@@ -9,9 +19,5 @@ export function formatRelativeJamaica(iso: string): string {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   if (days < 7) return `${days}d ago`;
-  return new Intl.DateTimeFormat('en-JM', {
-    timeZone: 'America/Jamaica',
-    month: 'short',
-    day: 'numeric',
-  }).format(new Date(then));
+  return formatShortDateJamaica(iso);
 }
