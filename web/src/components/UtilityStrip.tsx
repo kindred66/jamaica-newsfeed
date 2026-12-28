@@ -161,73 +161,108 @@ export function UtilityStrip({ variant = 'card' }: { variant?: 'mobile' | 'sideb
     );
   }
 
+  const weatherButton = (
+    <button
+      type="button"
+      onClick={cycleHub}
+      title="Click to switch parish weather"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 tabular-nums transition-colors hover:border-white/20 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
+    >
+      <WeatherIcon code={currentWeather.weatherCode} isDay={currentWeather.isDay} />
+      <span className="truncate text-zinc-300">{currentWeather.name}</span>
+      <span className="text-zinc-600">·</span>
+      <span className="font-bold text-white">{currentWeather.tempC}°C</span>
+    </button>
+  );
+
+  const fxRateRow = (
+    <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums">
+      <span className="font-bold text-[#FED100]">{currency}</span>
+      <span className="text-zinc-400">{CURRENCY_SYMBOL[currency]} →</span>
+      <span className="font-bold text-white">
+        {fxRate !== null ? `J$${fxRate.toFixed(2)}` : 'J$--.--'}
+      </span>
+      <a
+        href={data?.fx?.sourceUrl ?? 'https://boj.org.jm/market/foreign-exchange/indicative-rates/'}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ml-0.5 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400 transition-colors hover:text-[#FED100] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
+        title="Bank of Jamaica indicative rates"
+      >
+        BOJ
+      </a>
+    </div>
+  );
+
+  const fxToggles = (
+    <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/[0.06]">
+      {CURRENCY_ORDER.map((code) => {
+        const active = currency === code;
+        return (
+          <button
+            key={code}
+            type="button"
+            aria-pressed={active}
+            onClick={() => setCurrency(code)}
+            className={`min-h-[26px] min-w-[34px] rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100] ${
+              active
+                ? 'bg-[#FED100] text-black'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            {code}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <section
       aria-label="Jamaica time, exchange rate, and weather"
-      className="rounded-3xl border border-white/[0.08] bg-[#141414] p-3.5"
+      className="rounded-3xl border border-white/10 bg-[#141414] px-4 py-2.5"
     >
-      {/* Top row: Live Jamaica Clock + Weather Pill */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 tabular-nums" suppressHydrationWarning>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#009B3A]" aria-hidden="true" />
-            <span>{clock.time}</span>
-            <span className="text-[10px] font-semibold text-zinc-400">EST</span>
+      {/* Mobile (< 768px): Compact 2-row card */}
+      <div className="md:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 tabular-nums" suppressHydrationWarning>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+              <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#009B3A]" aria-hidden="true" />
+              <span>{clock.time}</span>
+            </div>
+            <p className="mt-0.5 truncate pl-3.5 text-[11px] text-zinc-400">
+              EST · {clock.date}
+            </p>
           </div>
-          <p className="mt-0.5 truncate pl-3.5 text-[11px] text-zinc-400">{clock.date}</p>
+          {weatherButton}
         </div>
 
-        <button
-          type="button"
-          onClick={cycleHub}
-          title="Click to switch parish weather"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200 tabular-nums transition-colors hover:border-white/20 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
-        >
-          <WeatherIcon code={currentWeather.weatherCode} isDay={currentWeather.isDay} />
-          <span className="max-w-[92px] truncate text-zinc-300">{currentWeather.name}</span>
-          <span className="text-zinc-600">·</span>
-          <span className="font-bold text-white">{currentWeather.tempC}°C</span>
-        </button>
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+          {fxRateRow}
+          {fxToggles}
+        </div>
       </div>
 
-      {/* Bottom row: JMD <-> USD/CAD/GBP Exchange Rate */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
-        <div className="flex min-w-0 items-center gap-1.5 text-xs tabular-nums">
-          <span className="font-bold text-[#FED100]">{currency}</span>
-          <span className="text-zinc-400">{CURRENCY_SYMBOL[currency]} →</span>
-          <span className="font-bold text-white">
-            {fxRate !== null ? `J$${fxRate.toFixed(2)}` : 'J$--.--'}
-          </span>
-          <a
-            href={data?.fx?.sourceUrl ?? 'https://boj.org.jm/market/foreign-exchange/indicative-rates/'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-0.5 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400 transition-colors hover:text-[#FED100] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
-            title="Bank of Jamaica indicative rates"
-          >
-            BOJ
-          </a>
+      {/* Desktop (>= 768px): Balanced 3-column strip */}
+      <div className="hidden md:grid md:grid-cols-3 md:items-center">
+        {/* Left: Live Jamaica Clock */}
+        <div className="border-r border-white/10 pr-4 tabular-nums" suppressHydrationWarning>
+          <div className="flex items-center gap-2 text-sm font-bold text-white">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#009B3A]" aria-hidden="true" />
+            <span>{clock.time}</span>
+          </div>
+          <p className="mt-0.5 pl-4 text-[11px] text-zinc-400">EST · {clock.date}</p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/[0.06]">
-          {CURRENCY_ORDER.map((code) => {
-            const active = currency === code;
-            return (
-              <button
-                key={code}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setCurrency(code)}
-                className={`min-h-[26px] min-w-[34px] rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100] ${
-                  active
-                    ? 'bg-[#FED100] text-black'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {code}
-              </button>
-            );
-          })}
+        {/* Center: Weather */}
+        <div className="flex justify-center border-r border-white/10 px-4">
+          {weatherButton}
+        </div>
+
+        {/* Right: BOJ FX Rate + Toggles */}
+        <div className="flex flex-col items-end gap-1.5 pl-4">
+          {fxRateRow}
+          {fxToggles}
         </div>
       </div>
     </section>
