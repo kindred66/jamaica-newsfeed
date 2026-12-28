@@ -18,7 +18,7 @@ export function LiveWireFeed({ clusters }: { clusters: StoryClusterItem[] }) {
 
   return (
     <section
-      aria-label="Live Wire Feed"
+      aria-label="News Feed"
       className="rounded-3xl border border-white/[0.08] bg-[#141414] p-4"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -28,7 +28,7 @@ export function LiveWireFeed({ clusters }: { clusters: StoryClusterItem[] }) {
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#009B3A]" />
           </span>
           <h2 className="text-sm font-bold tracking-tight text-white">
-            Live Wire
+            News Feed
           </h2>
         </div>
         <span className="text-[11px] font-medium text-zinc-400">
