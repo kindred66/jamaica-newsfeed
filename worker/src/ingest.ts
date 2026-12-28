@@ -22,24 +22,21 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
     case 'rss': {
       const ytChannelId = isVideoOnlySource(source) ? extractYouTubeChannelId(source.feed_url) : null;
       if (ytChannelId) {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          if (attempt > 0) await new Promise((r) => setTimeout(r, 600));
-          try {
-            const res = await conditionalFetch(
-              source.feed_url,
-              source,
-              'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1',
-              timeoutMs,
-              BROWSER_USER_AGENT,
-            );
-            if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
-            const items = parseFeed(res.body);
-            if (items.length > 0) {
-              return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
-            }
-          } catch {
-            // Retry once, then fall back to YouTube /videos ytInitialData
+        try {
+          const res = await conditionalFetch(
+            source.feed_url,
+            source,
+            'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.1',
+            timeoutMs,
+            BROWSER_USER_AGENT,
+          );
+          if (res.notModified) return { kind: 'not_modified', etag: res.etag, lastModified: res.lastModified };
+          const items = parseFeed(res.body);
+          if (items.length > 0) {
+            return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified };
           }
+        } catch {
+          // Fall back directly to YouTube /videos ytInitialData to stay within Worker subrequest budget
         }
         const fallbackItems = await fetchYouTubeVideosFallback(ytChannelId, timeoutMs);
         if (fallbackItems.length === 0) throw new Error(`YouTube RSS & /videos fallback returned 0 videos for ${ytChannelId}`);
