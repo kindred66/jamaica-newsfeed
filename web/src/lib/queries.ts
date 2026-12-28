@@ -1,11 +1,14 @@
 import { getPublicSupabase } from './supabase';
 import type { AdPlacement, AdSlotName, ArticleLink, StoryClusterItem } from './types';
 
-export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]> {
+export async function fetchStoryClusters(
+  limit = 60,
+  opts?: { govOnly?: boolean },
+): Promise<StoryClusterItem[]> {
   const supabase = getPublicSupabase();
   if (!supabase) return [];
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('story_clusters')
     .select(
       `
@@ -36,7 +39,13 @@ export async function fetchStoryClusters(limit = 60): Promise<StoryClusterItem[]
         )
       )
     `,
-    )
+    );
+
+  if (opts?.govOnly) {
+    query = query.or('is_gov_program.eq.true,category.eq.Government & Public Programs');
+  }
+
+  const { data, error } = await query
     .order('last_updated_at', { ascending: false })
     .limit(limit);
 

@@ -33,11 +33,20 @@ const JSON_LD = {
 };
 
 export default async function HomePage() {
-  const [clusters, ads, totalSources] = await Promise.all([
+  const [recentClusters, govClusters, ads, totalSources] = await Promise.all([
     fetchStoryClusters(120),
+    fetchStoryClusters(50, { govOnly: true }),
     fetchActiveAds(),
     fetchActiveSourceCount(),
   ]);
+
+  const mergedMap = new Map(recentClusters.map((c) => [c.id, c]));
+  for (const g of govClusters) {
+    if (!mergedMap.has(g.id)) mergedMap.set(g.id, g);
+  }
+  const clusters = [...mergedMap.values()].sort(
+    (a, b) => new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime(),
+  );
 
   return (
     <>
