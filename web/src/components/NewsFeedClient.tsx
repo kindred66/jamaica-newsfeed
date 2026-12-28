@@ -26,13 +26,14 @@ import { FeedbackModal } from './FeedbackModal';
 import { WhatsAppChannelCta } from './WhatsAppChannelCta';
 import { UtilityStrip } from './UtilityStrip';
 import { PicksForYouCard } from './PicksForYouCard';
+import { LiveWireFeed } from './LiveWireFeed';
 import {
   VideoRoundupsStrip,
   isVideoOnlyCluster,
   isYouTubeSourceSlug,
 } from './VideoRoundupsStrip';
 
-type NavTab = 'all' | 'gov' | 'parishes' | 'saved';
+type NavTab = 'home' | 'all' | 'gov' | 'parishes' | 'saved';
 
 const DEFERRED_CATEGORIES = new Set<string>(['Entertainment', "Regional & Int'l"]);
 
@@ -45,14 +46,14 @@ interface NewsFeedClientProps {
   initialClusters: StoryClusterItem[];
   ads: Partial<Record<AdSlotName, AdPlacement>>;
   totalSources?: number;
-  initialTab?: 'all' | 'gov';
+  initialTab?: 'home' | 'all' | 'gov';
 }
 
 export function NewsFeedClient({
   initialClusters,
   ads,
   totalSources: initialTotalSources = 6,
-  initialTab = 'all',
+  initialTab = 'home',
 }: NewsFeedClientProps) {
   const [clusters, setClusters] = useState<StoryClusterItem[]>(initialClusters);
   const [totalSources, setTotalSources] = useState(initialTotalSources);
@@ -260,8 +261,8 @@ export function NewsFeedClient({
     setActiveTab('all');
   };
 
-  const showDigestAndTrending =
-    activeTab === 'all' && selectedCategory === 'All' && !selectedParish && !query.trim();
+  const isHomeDashboard =
+    activeTab === 'home' && !selectedParish && !query.trim();
 
   return (
     <div className="min-h-screen pb-28">
@@ -273,7 +274,7 @@ export function NewsFeedClient({
           aria-hidden="true"
           className="h-1 w-full bg-[linear-gradient(90deg,#009B3A_0%,#009B3A_38%,#FED100_50%,#000000_62%,#009B3A_100%)]"
         />
-        <div className="mx-auto max-w-6xl px-4 pb-2.5 pt-2.5 lg:px-6">
+        <div className="mx-auto max-w-3xl px-4 pb-2.5 pt-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               {/* Official My Jamaica News Feed Logo */}
@@ -442,9 +443,8 @@ export function NewsFeedClient({
       </header>
 
       {/* Main Content */}
-      <main id="main-content" className="mx-auto max-w-6xl space-y-4 px-4 pt-4 lg:px-6">
+      <main id="main-content" className="mx-auto max-w-3xl space-y-4 px-4 pt-4">
         <AdSlot slot="top_banner" ads={ads} />
-        <UtilityStrip variant="mobile" />
 
         {activeTab === 'gov' && (
           <>
@@ -501,10 +501,10 @@ export function NewsFeedClient({
                   : 'Try clearing your search or checking your muted categories/outlets in Preferences.'}
             </p>
           </div>
-        ) : showDigestAndTrending ? (
+        ) : isHomeDashboard ? (
           (() => {
-            const articleClusters = filteredClusters
-              .filter((c) => !trendingIds.has(c.id) && !isVideoOnlyCluster(c))
+            const nonVideoClusters = visibleClusters
+              .filter((c) => !trendingIds.has(c.id) && !isVideoOnlyCluster(c) && isVisibleInMainFeed(c))
               .map((c) => ({
                 ...c,
                 video_url: null,
@@ -517,12 +517,11 @@ export function NewsFeedClient({
               }))
               .filter((c) => c.articles.length > 0);
 
-            const firstBatch = articleClusters.slice(0, 3);
-            const restBatch = articleClusters.slice(3);
-            const picksClusters =
-              restBatch.length >= 4
-                ? restBatch.slice(0, 4)
-                : articleClusters.slice(0, 4);
+            const picksClusters = nonVideoClusters.slice(0, 4);
+            const picksIds = new Set(picksClusters.map((c) => c.id));
+            const liveWireClusters = nonVideoClusters.filter(
+              (c) => c.source_count === 1 && !picksIds.has(c.id),
+            );
 
             const openVideosTab = () => {
               setActiveTab('all');
@@ -531,64 +530,17 @@ export function NewsFeedClient({
             };
 
             return (
-              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
-                {/* Main Left Column */}
-                <div className="min-w-0 space-y-5">
-                  <TrendingStrip clusters={trendingClusters} />
-
-                  <div className="space-y-3.5">
-                    {firstBatch.map((cluster) => (
-                      <StoryCard
-                        key={cluster.id}
-                        cluster={cluster}
-                        totalSources={totalSources}
-                        saved={savedIds.includes(cluster.id)}
-                        onToggleSave={toggleSave}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Mobile-only break between Trending Now & Today's Video Roundups */}
-                  <div className="space-y-5 lg:hidden">
-                    <WhatsAppChannelCta variant="banner" />
-                    <VideoRoundupsStrip
-                      clusters={visibleClusters}
-                      onSeeAll={openVideosTab}
-                      variant="carousel"
-                    />
-                  </div>
-
-                  {restBatch.length > 0 && (
-                    <div className="space-y-3.5">
-                      {restBatch.map((cluster, idx) => (
-                        <Fragment key={cluster.id}>
-                          <StoryCard
-                            cluster={cluster}
-                            totalSources={totalSources}
-                            saved={savedIds.includes(cluster.id)}
-                            onToggleSave={toggleSave}
-                          />
-                          {(idx + 1) % 8 === 0 && <AdSlot slot="feed_native" ads={ads} />}
-                        </Fragment>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Sticky Right Sidebar (Desktop >= 1024px) */}
-                <aside
-                  aria-label="Daily Digest, Utilities, and Video Roundups"
-                  className="hidden space-y-5 lg:sticky lg:top-28 lg:block"
-                >
-                  <UtilityStrip variant="sidebar" />
-                  <WhatsAppChannelCta variant="banner" />
-                  <PicksForYouCard clusters={picksClusters} />
-                  <VideoRoundupsStrip
-                    clusters={visibleClusters}
-                    onSeeAll={openVideosTab}
-                    variant="sidebar"
-                  />
-                </aside>
+              <div className="space-y-5">
+                <UtilityStrip variant="card" />
+                <TrendingStrip clusters={trendingClusters} />
+                <WhatsAppChannelCta variant="banner" />
+                <PicksForYouCard clusters={picksClusters} />
+                <VideoRoundupsStrip
+                  clusters={visibleClusters}
+                  onSeeAll={openVideosTab}
+                  variant="carousel"
+                />
+                <LiveWireFeed clusters={liveWireClusters} />
               </div>
             );
           })()
@@ -602,7 +554,7 @@ export function NewsFeedClient({
                   saved={savedIds.includes(cluster.id)}
                   onToggleSave={toggleSave}
                 />
-                {activeTab === 'all' && (idx + 1) % 8 === 0 && (
+                {(activeTab === 'all' || activeTab === 'home') && (idx + 1) % 8 === 0 && (
                   <AdSlot slot="feed_native" ads={ads} />
                 )}
               </Fragment>
@@ -687,12 +639,13 @@ export function NewsFeedClient({
       {/* Floating Glassmorphic Bottom Navigation Dock */}
       <nav
         aria-label="Primary navigation"
-        className="fixed inset-x-0 bottom-3 z-40 mx-auto w-[calc(100vw-20px)] max-w-md sm:w-fit"
+        className="fixed inset-x-0 bottom-3 z-40 mx-auto w-[calc(100vw-16px)] max-w-lg sm:w-fit"
       >
         <div className="flex items-center justify-between gap-0.5 rounded-full border border-white/15 bg-[#12131a]/90 p-1 shadow-2xl shadow-black/70 backdrop-blur-xl sm:gap-1 sm:p-1.5">
           {(
             [
-              { id: 'all', label: 'Feed', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6' },
+              { id: 'home', label: 'Home', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6' },
+              { id: 'all', label: 'All', icon: 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z' },
               { id: 'gov', label: 'Alerts', icon: 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
               { id: 'videos', label: 'Videos', icon: 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
               { id: 'parishes', label: 'Parishes', icon: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z' },
@@ -716,14 +669,18 @@ export function NewsFeedClient({
                   } else if (item.id === 'all') {
                     setActiveTab('all');
                     if (selectedCategory === 'Videos') setSelectedCategory('All');
+                  } else if (item.id === 'home') {
+                    setActiveTab('home');
+                    setSelectedCategory('All');
+                    setSelectedParish(null);
                   } else {
                     setActiveTab(item.id);
                   }
                 }}
                 className={
                   active
-                    ? 'flex items-center justify-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-2.5 py-2 text-[11px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition-colors sm:gap-1.5 sm:px-4 sm:text-xs'
-                    : 'flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-xs'
+                    ? 'flex items-center justify-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-2 py-2 text-[10px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition-colors sm:gap-1.5 sm:px-3.5 sm:text-xs'
+                    : 'flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2 text-[10px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3 sm:text-xs'
                 }
               >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" stroke="currentColor" strokeWidth="2">

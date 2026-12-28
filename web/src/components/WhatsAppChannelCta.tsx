@@ -62,7 +62,7 @@ export function WhatsAppChannelCta({ variant }: { variant: 'banner' | 'footer' }
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-3xl border border-[#009B3A]/30 bg-gradient-to-br from-[#009B3A]/15 via-[#141414] to-[#FED100]/10 p-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
+    <div className="flex flex-col gap-3 rounded-3xl border border-[#009B3A]/30 bg-gradient-to-br from-[#009B3A]/15 via-[#141414] to-[#FED100]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-xs font-bold text-white sm:text-sm">
           Get Daily Top 5 — <span className="text-[#FED100]">News From Yaad</span>
@@ -71,7 +71,7 @@ export function WhatsAppChannelCta({ variant }: { variant: 'banner' | 'footer' }
           Breaking Jamaican alerts &amp; morning digest on your preferred channel
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 lg:grid lg:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
         <a
           href={whatsapp.url}
           target="_blank"

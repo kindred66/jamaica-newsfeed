@@ -59,7 +59,7 @@ function WeatherIcon({ code, isDay }: { code: number; isDay: boolean }) {
   );
 }
 
-export function UtilityStrip({ variant }: { variant: 'mobile' | 'sidebar' }) {
+export function UtilityStrip({ variant = 'card' }: { variant?: 'mobile' | 'sidebar' | 'card' }) {
   const [now, setNow] = useState<Date | null>(null);
   const [data, setData] = useState<UtilityPayload | null>(null);
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
