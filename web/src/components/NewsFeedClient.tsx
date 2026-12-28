@@ -24,6 +24,8 @@ import { EmergencyAlertStrip } from './EmergencyAlertStrip';
 import { PreferencesDrawer } from './PreferencesDrawer';
 import { FeedbackModal } from './FeedbackModal';
 import { WhatsAppChannelCta } from './WhatsAppChannelCta';
+import { UtilityStrip } from './UtilityStrip';
+import { PicksForYouCard } from './PicksForYouCard';
 import {
   VideoRoundupsStrip,
   isVideoOnlyCluster,
@@ -442,6 +444,7 @@ export function NewsFeedClient({
       {/* Main Content */}
       <main id="main-content" className="mx-auto max-w-6xl space-y-4 px-4 pt-4 lg:px-6">
         <AdSlot slot="top_banner" ads={ads} />
+        <UtilityStrip variant="mobile" />
 
         {activeTab === 'gov' && (
           <>
@@ -516,6 +519,10 @@ export function NewsFeedClient({
 
             const firstBatch = articleClusters.slice(0, 3);
             const restBatch = articleClusters.slice(3);
+            const picksClusters =
+              restBatch.length >= 4
+                ? restBatch.slice(0, 4)
+                : articleClusters.slice(0, 4);
 
             const openVideosTab = () => {
               setActiveTab('all');
@@ -570,28 +577,17 @@ export function NewsFeedClient({
 
                 {/* Sticky Right Sidebar (Desktop >= 1024px) */}
                 <aside
-                  aria-label="Daily Digest and Video Roundups"
+                  aria-label="Daily Digest, Utilities, and Video Roundups"
                   className="hidden space-y-5 lg:sticky lg:top-28 lg:block"
                 >
+                  <UtilityStrip variant="sidebar" />
                   <WhatsAppChannelCta variant="banner" />
+                  <PicksForYouCard clusters={picksClusters} />
                   <VideoRoundupsStrip
                     clusters={visibleClusters}
                     onSeeAll={openVideosTab}
                     variant="sidebar"
                   />
-                  <div className="rounded-3xl border border-white/[0.08] bg-[#141414] p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#FED100]">
-                        BOJ FX &amp; Market Watch
-                      </span>
-                      <span className="rounded-full bg-[#009B3A]/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        Sponsor Slot
-                      </span>
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-                      Daily Bank of Jamaica FX snapshot &amp; Jamaican B2B partner spotlight coming soon.
-                    </p>
-                  </div>
                 </aside>
               </div>
             );
