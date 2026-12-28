@@ -95,7 +95,7 @@ export function NewsFeedClient({
 
     const syncOfflineCache = async () => {
       try {
-        const res = await fetch('/api/feed');
+        const res = await fetch('/api/feed?limit=120');
         if (!res.ok) return;
         const data = (await res.json()) as { clusters?: StoryClusterItem[]; totalSources?: number };
         if (Array.isArray(data.clusters) && data.clusters.length > 0) {
