@@ -9,7 +9,8 @@ export default async function HomePage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const params = await searchParams;
-  const initialTab = params.tab === 'gov' ? 'gov' : 'all';
+  const initialTab =
+    params.tab === 'gov' ? 'gov' : params.tab === 'all' ? 'all' : 'home';
 
   const [clusters, ads, totalSources] = await Promise.all([
     fetchStoryClusters(60),
