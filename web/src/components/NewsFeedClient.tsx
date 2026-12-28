@@ -27,6 +27,7 @@ import { WhatsAppChannelCta } from './WhatsAppChannelCta';
 import { UtilityStrip } from './UtilityStrip';
 import { PicksForYouCard } from './PicksForYouCard';
 import { LiveWireFeed } from './LiveWireFeed';
+import { interleaveBySource, pickDiversePicks } from '@/lib/diversity';
 import {
   VideoRoundupsStrip,
   isVideoOnlyCluster,
@@ -524,10 +525,13 @@ export function NewsFeedClient({
               }))
               .filter((c) => c.articles.length > 0);
 
-            const picksClusters = nonVideoClusters.slice(0, 4);
+            const picksClusters = pickDiversePicks(nonVideoClusters, 4);
             const picksIds = new Set(picksClusters.map((c) => c.id));
-            const liveWireClusters = nonVideoClusters.filter(
-              (c) => c.source_count === 1 && !picksIds.has(c.id),
+            const liveWireClusters = interleaveBySource(
+              nonVideoClusters.filter(
+                (c) => c.source_count === 1 && !picksIds.has(c.id),
+              ),
+              2,
             );
 
             const openVideosTab = () => {
@@ -553,7 +557,10 @@ export function NewsFeedClient({
           })()
         ) : (
           <div className="space-y-3.5">
-            {filteredClusters.map((cluster, idx) => (
+            {(activeTab === 'all' && !query.trim()
+              ? interleaveBySource(filteredClusters, 2)
+              : filteredClusters
+            ).map((cluster, idx) => (
               <Fragment key={cluster.id}>
                 <StoryCard
                   cluster={cluster}

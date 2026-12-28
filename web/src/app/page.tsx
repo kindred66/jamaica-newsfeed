@@ -13,7 +13,7 @@ export default async function HomePage({
     params.tab === 'gov' ? 'gov' : params.tab === 'all' ? 'all' : 'home';
 
   const [clusters, ads, totalSources] = await Promise.all([
-    fetchStoryClusters(60),
+    fetchStoryClusters(120),
     fetchActiveAds(),
     fetchActiveSourceCount(),
   ]);
