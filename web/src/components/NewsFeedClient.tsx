@@ -531,9 +531,9 @@ export function NewsFeedClient({
 
             return (
               <div className="space-y-5">
+                <WhatsAppChannelCta variant="banner" />
                 <UtilityStrip variant="card" />
                 <TrendingStrip clusters={trendingClusters} />
-                <WhatsAppChannelCta variant="banner" />
                 <PicksForYouCard clusters={picksClusters} />
                 <VideoRoundupsStrip
                   clusters={visibleClusters}

@@ -17,6 +17,7 @@ function formatJamaicaClock(now: Date): { time: string; date: string } {
     timeZone: 'America/Jamaica',
     hour: 'numeric',
     minute: '2-digit',
+    second: '2-digit',
     hour12: true,
   }).format(now);
   const date = new Intl.DateTimeFormat('en-US', {
@@ -67,7 +68,7 @@ export function UtilityStrip({ variant = 'card' }: { variant?: 'mobile' | 'sideb
 
   useEffect(() => {
     const initTimer = window.setTimeout(() => setNow(new Date()), 0);
-    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    const timer = window.setInterval(() => setNow(new Date()), 1_000);
     return () => {
       window.clearTimeout(initTimer);
       window.clearInterval(timer);
@@ -89,7 +90,7 @@ export function UtilityStrip({ variant = 'card' }: { variant?: 'mobile' | 'sideb
     };
   }, []);
 
-  const clock = now ? formatJamaicaClock(now) : { time: '--:--', date: 'Jamaica' };
+  const clock = now ? formatJamaicaClock(now) : { time: '--:--:--', date: 'Jamaica' };
   const weatherList = data?.weather?.length
     ? data.weather
     : [{ name: 'Montego Bay', tempC: 27, weatherCode: 2, isDay: true }];
