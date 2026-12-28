@@ -25,8 +25,9 @@ export async function conditionalFetch(
   source: Pick<SourceRow, 'etag' | 'last_modified'>,
   accept: string,
   timeoutMs = 15_000,
+  userAgent = USER_AGENT,
 ): Promise<ConditionalResponse> {
-  const headers: Record<string, string> = { 'User-Agent': USER_AGENT, Accept: accept };
+  const headers: Record<string, string> = { 'User-Agent': userAgent, Accept: accept };
   if (source.etag) headers['If-None-Match'] = source.etag;
   if (source.last_modified) headers['If-Modified-Since'] = source.last_modified;
 
