@@ -24,6 +24,33 @@ function RedditIcon({ className }: { className?: string }) {
   );
 }
 
+export function CommunityChannelButtons() {
+  const { whatsapp, telegram } = COMMUNITY_CHANNELS;
+
+  return (
+    <div className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:flex sm:shrink-0">
+      <a
+        href={whatsapp.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-emerald-400 px-3.5 py-2 text-xs font-bold text-[#060708] shadow-md shadow-[#009B3A]/25 ring-1 ring-[#FED100]/30 transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
+      >
+        <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
+        <span>{whatsapp.label}</span>
+      </a>
+      <a
+        href={telegram.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#FED100]/35 bg-white/[0.07] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:border-[#FED100]/70 hover:bg-white/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
+      >
+        <TelegramIcon className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+        <span>{telegram.label}</span>
+      </a>
+    </div>
+  );
+}
+
 export function WhatsAppChannelCta({ variant }: { variant: 'banner' | 'footer' }) {
   const { whatsapp, telegram, reddit } = COMMUNITY_CHANNELS;
 
@@ -71,26 +98,7 @@ export function WhatsAppChannelCta({ variant }: { variant: 'banner' | 'footer' }
           Breaking Jamaican alerts &amp; morning digest on your preferred channel
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-        <a
-          href={whatsapp.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-emerald-400 px-3 py-2 text-xs font-bold text-[#060708] shadow-md shadow-[#009B3A]/25 ring-1 ring-[#FED100]/30 transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
-        >
-          <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
-          <span>{whatsapp.label}</span>
-        </a>
-        <a
-          href={telegram.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#FED100]/35 bg-white/[0.07] px-3 py-2 text-xs font-bold text-white transition-colors hover:border-[#FED100]/70 hover:bg-white/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FED100]"
-        >
-          <TelegramIcon className="h-3.5 w-3.5 shrink-0 text-sky-400" />
-          <span>{telegram.label}</span>
-        </a>
-      </div>
+      <CommunityChannelButtons />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { EmergencyAlertStrip } from './EmergencyAlertStrip';
 import { PreferencesDrawer } from './PreferencesDrawer';
 import { FeedbackModal } from './FeedbackModal';
 import { WhatsAppChannelCta } from './WhatsAppChannelCta';
+import { TopFiveDigest, pickDailyTopFive } from './TopFiveDigest';
 import { UtilityStrip } from './UtilityStrip';
 import { PicksForYouCard } from './PicksForYouCard';
 import { LiveWireFeed } from './LiveWireFeed';
@@ -597,11 +598,16 @@ export function NewsFeedClient({
               }))
               .filter((c) => c.articles.length > 0);
 
-            const picksClusters = pickDiversePicks(nonVideoClusters, 4);
+            const dailyTop5 = pickDailyTopFive(nonVideoClusters);
+            const dailyTop5Ids = new Set(dailyTop5.map((c) => c.id));
+            const picksClusters = pickDiversePicks(
+              nonVideoClusters.filter((c) => !dailyTop5Ids.has(c.id)),
+              4,
+            );
             const picksIds = new Set(picksClusters.map((c) => c.id));
             const liveWireClusters = interleaveBySource(
               nonVideoClusters.filter(
-                (c) => c.source_count === 1 && !picksIds.has(c.id),
+                (c) => c.source_count === 1 && !picksIds.has(c.id) && !dailyTop5Ids.has(c.id),
               ),
               2,
             );
@@ -614,8 +620,8 @@ export function NewsFeedClient({
 
             return (
               <div className="space-y-5">
-                <WhatsAppChannelCta variant="banner" />
                 <UtilityStrip variant="card" />
+                <TopFiveDigest clusters={nonVideoClusters} />
                 <TrendingStrip clusters={trendingClusters} />
                 <VideoRoundupsStrip
                   clusters={visibleClusters}
