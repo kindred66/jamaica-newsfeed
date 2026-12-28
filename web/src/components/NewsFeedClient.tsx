@@ -541,12 +541,12 @@ export function NewsFeedClient({
                 <WhatsAppChannelCta variant="banner" />
                 <UtilityStrip variant="card" />
                 <TrendingStrip clusters={trendingClusters} />
-                <PicksForYouCard clusters={picksClusters} />
                 <VideoRoundupsStrip
                   clusters={visibleClusters}
                   onSeeAll={openVideosTab}
                   variant="carousel"
                 />
+                <PicksForYouCard clusters={picksClusters} />
                 <LiveWireFeed clusters={liveWireClusters} />
               </div>
             );

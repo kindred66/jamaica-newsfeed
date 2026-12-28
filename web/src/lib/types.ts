@@ -50,6 +50,7 @@ export interface AdPlacement {
 
 export const FEED_CATEGORIES = [
   'All',
+  'Videos',
   'Gov Programs & Public Notices',
   'Politics',
   'Crime & Courts',
@@ -60,4 +61,4 @@ export const FEED_CATEGORIES = [
   "Regional & Int'l",
 ] as const;
 
-export type FeedCategoryFilter = (typeof FEED_CATEGORIES)[number] | 'Videos';
+export type FeedCategoryFilter = (typeof FEED_CATEGORIES)[number];
