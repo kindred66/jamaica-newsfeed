@@ -101,6 +101,9 @@ const SAFETY_ADVISORY_RE =
 const HARD_CRIME_RE =
   /\b(?:murder(?:s|ed)?|shot|shootings?|gunm[ae]n|arrest(?:s|ed)?|charged|convicted|sentenced|trial|robbery|robbed|stabb(?:ed|ing)|homicides?|lottery\s+scam\w*|firearms?|ammunition|indecom|moca|extradit\w*|abduct\w*|rape|slain|manhunt)\b/i;
 
+const ACCIDENT_EMERGENCY_RE =
+  /\b(?:crash(?:ed|es|ing)?|collision|collide[ds]?|dies|died|fatal(?:ly)?|fatalit(?:y|ies)|injured|succumbed|motor\s+vehicle\s+accident|pile-?up|overturned)\b/i;
+
 const REAL_PROGRAMME_RE =
   /\b(?:grants?|scholarships?|bursar(?:y|ies)|stipends?|subsid(?:y|ies)|applications?\s+(?:now\s+)?open|apply\s+now|call\s+for\s+applications|public\s+notice|official\s+notice|notice\s+to\s+the\s+public|loans?\s+scheme|training\s+opportunit\w*|vacanc(?:y|ies)|nht|heart(?:\/|\s)nsta|heart\s+trust|nis|jsif|back-to-school|free\s+(?:training|tuition|clinic|screening))\b/i;
 
@@ -173,6 +176,13 @@ export function classifyArticle(input: {
     bestScore = 0;
   }
 
+  // Crashes, fatalities, and emergency incidents should not be misclassified under Business & Economy
+  // on loose words like "tour" or "tourism".
+  if (best === 'Business & Economy' && ACCIDENT_EMERGENCY_RE.test(body)) {
+    best = 'General';
+    bestScore = 0;
+  }
+
   // Official gov sources (like JIS) publish general safety tips and community events too;
   // only flag as Gov Program when there is an actual programme/grant/public-notice signal.
   const isGovProgram =
@@ -209,13 +219,16 @@ const PARISH_PATTERNS: Array<[string, RegExp]> = [
   ['Trelawny', /\btrelawny\b|\bfalmouth\b|\bduncans\b|\bclark'?s town\b/i],
   ['Hanover', /\bhanover\b|\blucea\b|\bgreen island\b/i],
   ['Westmoreland', /\bwestmoreland\b|\bsavanna-?la-?mar\b|\bsav-?la-?mar\b|\bnegril\b|\bgrange hill\b/i],
-  ['Manchester', /\bmanchester\b|\bmandeville\b|\bchristiana\b/i],
+  ['Manchester', /\bmanchester(?!\s+(?:city|united|evening|airport|derby|fc|u\d+|women|,\s*(?:england|uk|new hampshire|nh)))\b|\bmandeville\b|\bchristiana\b/i],
   ['Clarendon', /\bclarendon\b|\bmay pen\b|\bchapelton\b|\blionel town\b|\bspaldings\b/i],
 ];
+
+const FOREIGN_WIRE_RE = /\(\s*(?:AFP|Reuters|AP)\s*\)|\bUnited Kingdom\b|\bManchester,\s*(?:England|UK)\b/i;
 
 /** Returns the parish whose mention appears earliest in the text. */
 export function detectParish(text: string | null | undefined): string | null {
   if (!text) return null;
+  if (FOREIGN_WIRE_RE.test(text) && !/\bjamaica\b/i.test(text)) return null;
   let found: string | null = null;
   let foundAt = Number.POSITIVE_INFINITY;
   for (const [parish, re] of PARISH_PATTERNS) {

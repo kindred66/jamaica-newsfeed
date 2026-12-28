@@ -76,6 +76,29 @@ describe('classification & parish detection', () => {
     expect(jfb.category).toBe('General');
     expect(jfb.isGovProgram).toBe(false);
   });
+
+  it('does not tag Manchester City/United or UK wire datelines as Manchester parish', () => {
+    const sports = classifyArticle({
+      title: "Donnarumma to be 'rested' after latest howler in Man City win",
+      snippet: 'NEWCASTLE, United Kingdom (AFP) -- Manchester City goalkeeper Gianluigi Donnarumma will be rested.',
+      feedCategories: ['Sports'],
+      isOfficialGovSource: false,
+    });
+    expect(sports.parish).toBeNull();
+    expect(detectParish('Manchester United beat Everton 2-0')).toBeNull();
+    expect(detectParish('Heavy rain hits Manchester, England')).toBeNull();
+  });
+
+  it('does not misclassify tour bus crashes or fatal accidents as Business & Economy', () => {
+    const crash = classifyArticle({
+      title: 'Foreign national dies in tour bus crash in Coral Spring',
+      snippet: 'A tourist died after a tour bus crash in Trelawny.',
+      feedCategories: ['Business'],
+      isOfficialGovSource: false,
+    });
+    expect(crash.category).toBe('General');
+    expect(crash.parish).toBe('Trelawny');
+  });
 });
 
 describe('text glitch safeguard, deduplication & clean truncation', () => {
