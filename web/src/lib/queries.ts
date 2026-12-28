@@ -3,7 +3,7 @@ import type { AdPlacement, AdSlotName, ArticleLink, StoryClusterItem } from './t
 
 export async function fetchStoryClusters(
   limit = 60,
-  opts?: { govOnly?: boolean; days?: number },
+  opts?: { govOnly?: boolean; days?: number; category?: string },
 ): Promise<StoryClusterItem[]> {
   const supabase = getPublicSupabase();
   if (!supabase) return [];
@@ -41,8 +41,12 @@ export async function fetchStoryClusters(
     `,
     );
 
-  if (opts?.govOnly) {
+  if (opts?.govOnly || opts?.category === 'Gov Programs & Public Notices') {
     query = query.or('is_gov_program.eq.true,category.eq.Government & Public Programs');
+  } else if (opts?.category === 'Videos') {
+    query = query.eq('has_video', true);
+  } else if (opts?.category && opts.category !== 'All') {
+    query = query.eq('category', opts.category);
   }
   if (opts?.days && opts.days > 0) {
     const sinceIso = new Date(Date.now() - opts.days * 86_400_000).toISOString();
