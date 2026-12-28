@@ -248,9 +248,14 @@ export function NewsFeedClient({
         : 0;
     const fourteenDayCutoff = latestMs - 14 * 86_400_000;
 
+    const isGovCluster = (cluster: StoryClusterItem) =>
+      cluster.is_gov_program ||
+      cluster.category === 'Government & Public Programs' ||
+      cluster.articles.some((a) => Boolean(a.source?.is_official_gov));
+
     return visibleClusters.filter((cluster) => {
       if (activeTab === 'gov') {
-        if (!cluster.is_gov_program || DEFERRED_CATEGORIES.has(cluster.category)) return false;
+        if (!isGovCluster(cluster) || DEFERRED_CATEGORIES.has(cluster.category)) return false;
       }
       if (activeTab === 'saved' && !savedSet.has(cluster.id)) return false;
 
@@ -268,7 +273,7 @@ export function NewsFeedClient({
         } else if (selectedCategory === 'Videos') {
           if (!cluster.has_video && !cluster.video_url) return false;
         } else if (selectedCategory === 'Gov Programs & Public Notices') {
-          if (!cluster.is_gov_program && cluster.category !== 'Government & Public Programs') {
+          if (!isGovCluster(cluster)) {
             return false;
           }
         } else if (cluster.category !== selectedCategory) {
@@ -728,7 +733,7 @@ export function NewsFeedClient({
         aria-label="Primary navigation"
         className="fixed inset-x-0 bottom-3 z-40 mx-auto w-[calc(100vw-16px)] max-w-lg sm:w-fit"
       >
-        <div className="flex items-center justify-between gap-0.5 rounded-full border border-white/15 bg-[#12131a]/90 p-1 shadow-2xl shadow-black/70 backdrop-blur-xl sm:gap-1 sm:p-1.5">
+        <div className="grid grid-cols-6 items-center gap-0 rounded-full border border-white/15 bg-[#12131a]/90 p-1 shadow-2xl shadow-black/70 backdrop-blur-xl sm:flex sm:gap-1 sm:p-1.5">
           {(
             [
               { id: 'home', label: 'Home', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6' },
@@ -771,8 +776,8 @@ export function NewsFeedClient({
                 }}
                 className={
                   active
-                    ? 'flex min-h-[36px] items-center justify-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-2 py-2 text-[11px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition-colors sm:gap-1.5 sm:px-3.5 sm:text-xs'
-                    : 'flex min-h-[36px] items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:gap-1.5 sm:px-3 sm:text-xs'
+                    ? 'flex min-h-[38px] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-1 py-1.5 text-[10px] font-bold text-[#060708] shadow-md shadow-[#009B3A]/30 transition-colors sm:min-h-[36px] sm:flex-row sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs'
+                    : 'flex min-h-[38px] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 py-1.5 text-[10px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:min-h-[36px] sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs'
                 }
               >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" stroke="currentColor" strokeWidth="2">
