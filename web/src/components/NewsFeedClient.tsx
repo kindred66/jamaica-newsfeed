@@ -467,12 +467,27 @@ export function NewsFeedClient({
                   </button>
                 )}
 
+                <button
+                  type="button"
+                  aria-pressed={activeTab === 'home' && !selectedParish}
+                  onClick={() => {
+                    setActiveTab('home');
+                    setSelectedCategory('All');
+                    setSelectedParish(null);
+                    syncUrl('home', 'All', null);
+                  }}
+                  className={
+                    activeTab === 'home' && !selectedParish
+                      ? 'shrink-0 rounded-full bg-gradient-to-r from-[#009B3A] to-[#FED100] px-3.5 py-1.5 text-xs font-bold text-[#060708] shadow-sm shadow-[#009B3A]/30'
+                      : 'shrink-0 rounded-full bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/[0.1] hover:text-white'
+                  }
+                >
+                  Home
+                </button>
+
                 {FEED_CATEGORIES.filter((cat) => !prefs.mutedCategories.includes(cat)).map(
                   (category) => {
-                    const active =
-                      category === 'All'
-                        ? activeTab === 'home' || (activeTab === 'all' && selectedCategory === 'All')
-                        : activeTab === 'all' && selectedCategory === category;
+                    const active = activeTab === 'all' && selectedCategory === category;
                     return (
                       <button
                         key={category}
