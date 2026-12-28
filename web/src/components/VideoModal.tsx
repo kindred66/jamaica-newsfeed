@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 export function extractYouTubeId(rawUrl: string): string | null {
   try {
     const u = new URL(rawUrl);
@@ -27,6 +29,15 @@ interface VideoModalProps {
 }
 
 export function VideoModal({ videoId, watchUrl, title, onClose }: VideoModalProps) {
+  useEffect(() => {
+    if (!videoId || !watchUrl) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [videoId, watchUrl, onClose]);
+
   if (!videoId || !watchUrl) return null;
 
   return (

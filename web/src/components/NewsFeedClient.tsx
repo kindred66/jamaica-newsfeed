@@ -28,6 +28,11 @@ import { TopFiveDigest } from './TopFiveDigest';
 import { PreferencesDrawer } from './PreferencesDrawer';
 import { FeedbackModal } from './FeedbackModal';
 import { WhatsAppChannelCta } from './WhatsAppChannelCta';
+import {
+  VideoRoundupsStrip,
+  isVideoOnlyCluster,
+  isYouTubeSourceSlug,
+} from './VideoRoundupsStrip';
 
 type NavTab = 'all' | 'gov' | 'parishes' | 'saved';
 
@@ -458,25 +463,64 @@ export function NewsFeedClient({
           </div>
         ) : showDigestAndTrending ? (
           (() => {
-            const multiSource = filteredClusters.filter(
+            const articleClusters = filteredClusters
+              .filter((c) => !isVideoOnlyCluster(c))
+              .map((c) => ({
+                ...c,
+                video_url: null,
+                has_video: false,
+                articles: c.articles.filter(
+                  (a) =>
+                    !isYouTubeSourceSlug(a.source?.slug) &&
+                    !/youtube\.com|youtu\.be/i.test(a.canonical_url),
+                ),
+              }))
+              .filter((c) => c.articles.length > 0);
+
+            const multiSource = articleClusters.filter(
               (c) => c.articles.length >= 2 || c.source_count >= 2,
             );
-            const latestWire = filteredClusters.filter(
+            const latestWire = articleClusters.filter(
               (c) => c.articles.length < 2 && c.source_count < 2,
             );
+            const topMultiSource = multiSource.slice(0, 4);
+            const restMultiSource = multiSource.slice(4);
+
+            const openVideosTab = () => {
+              setActiveTab('all');
+              setSelectedCategory('Videos');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
             return (
               <div className="space-y-6">
-                {multiSource.length > 0 && (
+                {topMultiSource.length > 0 && (
                   <section aria-label="Multi-Source Coverage" className="space-y-3.5">
                     <div className="flex items-center justify-between px-1">
                       <h2 className="text-xs font-bold uppercase tracking-wider text-[#FED100]">
                         Multi-Source Coverage
                       </h2>
-                      <span className="rounded-full bg-[#009B3A]/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 ring-1 ring-[#009B3A]/40">
+                      <span className="rounded-full bg-[#009B3A]/20 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-200 ring-1 ring-[#009B3A]/40">
                         {multiSource.length} stories
                       </span>
                     </div>
-                    {multiSource.map((cluster, idx) => (
+                    {topMultiSource.map((cluster) => (
+                      <StoryCard
+                        key={cluster.id}
+                        cluster={cluster}
+                        totalSources={totalSources}
+                        saved={savedIds.includes(cluster.id)}
+                        onToggleSave={toggleSave}
+                      />
+                    ))}
+                  </section>
+                )}
+
+                <VideoRoundupsStrip clusters={visibleClusters} onSeeAll={openVideosTab} />
+
+                {restMultiSource.length > 0 && (
+                  <section aria-label="More Multi-Source Stories" className="space-y-3.5">
+                    {restMultiSource.map((cluster, idx) => (
                       <Fragment key={cluster.id}>
                         <StoryCard
                           cluster={cluster}
@@ -496,7 +540,7 @@ export function NewsFeedClient({
                       <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
                         Latest Wire
                       </h2>
-                      <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-zinc-400 ring-1 ring-white/10">
+                      <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-zinc-400 ring-1 ring-white/10">
                         {latestWire.length} single-source
                       </span>
                     </div>
@@ -516,7 +560,7 @@ export function NewsFeedClient({
                         return (
                           <article
                             key={cluster.id}
-                            className="flex items-center gap-3 p-3.5 transition hover:bg-white/[0.04] sm:px-4"
+                            className="flex items-center gap-3 p-3.5 transition-colors hover:bg-white/[0.04] sm:px-4"
                           >
                             <ArticleThumbnail
                               src={thumb}
@@ -534,7 +578,8 @@ export function NewsFeedClient({
                                 <span className="text-zinc-500">•</span>
                                 <time
                                   dateTime={cluster.last_updated_at}
-                                  className="text-zinc-400"
+                                  suppressHydrationWarning
+                                  className="tabular-nums text-zinc-400"
                                 >
                                   {formatRelativeJamaica(cluster.last_updated_at)}
                                 </time>
@@ -544,7 +589,7 @@ export function NewsFeedClient({
                                   href={lead.canonical_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="line-clamp-2 text-sm font-semibold leading-snug text-white transition hover:text-[#FED100]"
+                                  className="line-clamp-2 text-sm font-semibold leading-snug text-white transition-colors hover:text-[#FED100]"
                                 >
                                   {cluster.neutral_headline}
                                 </a>
