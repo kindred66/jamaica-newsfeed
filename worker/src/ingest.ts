@@ -10,7 +10,7 @@ import {
 } from './fetchers/youtube';
 import { canonicalizeUrl, hashUrl } from './lib/url';
 import { normalizeImageUrl, normalizeVideoUrl } from './lib/image';
-import { normalizeToJamaica } from './lib/time';
+import { normalizeToJamaica, parseFeedDate } from './lib/time';
 import { cleanSnippet, cleanTitle, isJunkHeadline, isPromotionalVideo } from './lib/text';
 import { classifyArticle, isLocalEntertainment } from './lib/classify';
 
@@ -75,10 +75,10 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
       }
       if (looksLikeHtmlDocument(res.body) && source.is_official_gov) {
         const items = await scrapeHtml(res.body, res.finalUrl, {
-          allowShortTitles: source.slug === 'jcf-missing',
+          allowShortTitles: source.slug === 'jcf-missing' || source.slug === 'odpem' || source.slug === 'odpem-weather',
         });
         if (items.length === 0) throw new Error('RSS URL returned HTML and scrape found no headline links');
-        return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
+        return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status, fromHtmlScrape: true };
       }
       return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
     }
@@ -98,10 +98,10 @@ export async function fetchSource(source: SourceRow): Promise<FetchOutcome> {
         return { kind: 'ok', items: parseFeed(res.body), etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
       }
       const items = await scrapeHtml(res.body, res.finalUrl, {
-        allowShortTitles: source.slug === 'jcf-missing',
+        allowShortTitles: source.slug === 'jcf-missing' || source.slug === 'odpem' || source.slug === 'odpem-weather',
       });
       if (items.length === 0) throw new Error('HTML scrape found no headline links (page layout may have changed)');
-      return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status };
+      return { kind: 'ok', items, etag: res.etag, lastModified: res.lastModified, contentHash: res.contentHash, status: res.status, fromHtmlScrape: true };
     }
     default:
       throw new Error(`Unsupported ingestion_type: ${String(source.ingestion_type)}`);
@@ -140,10 +140,11 @@ export function trimAtFirstExisting(
 
 /** Normalize raw items into candidates (canonical URL, hash, Jamaica timestamp, classification). */
 export async function normalizeItems(
-  source: Pick<SourceRow, 'id' | 'slug' | 'feed_url' | 'is_official_gov'>,
+  source: Pick<SourceRow, 'id' | 'slug' | 'feed_url' | 'is_official_gov'> & { ingestion_type?: SourceRow['ingestion_type'] },
   items: RawItem[],
   maxItems: number,
   now: Date = new Date(),
+  opts?: { requireDate?: boolean },
 ): Promise<Candidate[]> {
   const out: Candidate[] = [];
   const seen = new Set<string>();
@@ -164,8 +165,16 @@ export async function normalizeItems(
     if (title.length < 8 || isJunkHeadline(title, snippet)) continue;
     if (videoOnly && isPromotionalVideo(title, snippet)) continue;
 
+    const requireDate = opts?.requireDate ?? source.ingestion_type === 'html_scrape';
+    if (requireDate && !parseFeedDate(item.publishedRaw)) continue;
+
     const publishedAt = normalizeToJamaica(item.publishedRaw, now);
-    const maxAgeDays = source.is_official_gov ? 90 : 30;
+    const maxAgeDays =
+      source.slug === 'odpem' || source.slug === 'odpem-weather'
+        ? 7
+        : source.is_official_gov
+          ? 90
+          : 30;
     if (now.getTime() - new Date(publishedAt).getTime() > maxAgeDays * 86_400_000) continue;
 
     const cls = classifyArticle({
@@ -173,6 +182,7 @@ export async function normalizeItems(
       snippet,
       feedCategories: item.feedCategories,
       isOfficialGovSource: Boolean(source.is_official_gov),
+      isVideoSource: videoOnly,
     });
 
     const imageUrl = normalizeImageUrl(item.imageUrl, canonicalUrl);
@@ -180,7 +190,17 @@ export async function normalizeItems(
 
     const isEntertainmentSource =
       source.slug === 'jamaica-star' || source.slug === 'gleaner-ent' || source.slug === 'observer-ent';
-    const finalCategory = isEntertainmentSource ? 'Entertainment' : cls.category;
+    const isWeatherSource =
+      source.slug === 'jis-weather' ||
+      source.slug === 'odpem' ||
+      source.slug === 'odpem-weather' ||
+      source.slug === 'metservice' ||
+      source.slug === 'weather-jamaica-yt';
+    const finalCategory = isEntertainmentSource
+      ? 'Entertainment'
+      : isWeatherSource
+        ? 'Weather & Disaster'
+        : cls.category;
     if (finalCategory === 'Entertainment' && !isLocalEntertainment(`${title} ${snippet ?? ''}`)) {
       continue;
     }
@@ -198,7 +218,7 @@ export async function normalizeItems(
       publishedAt,
       category: finalCategory,
       parish: cls.parish,
-      isGovProgram: isEntertainmentSource ? false : cls.isGovProgram,
+      isGovProgram: isEntertainmentSource || isWeatherSource ? false : cls.isGovProgram,
     });
   }
   return out;

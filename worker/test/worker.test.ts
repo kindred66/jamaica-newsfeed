@@ -5,6 +5,7 @@ import { classifyArticle, detectParish } from '../src/lib/classify';
 import { fingerprint, similarity, TEXT_MATCH_THRESHOLD } from '../src/lib/similarity';
 import { neutralHeadlineFor, neutralSummaryFrom, neutralizeHeadline } from '../src/lib/neutral';
 import { parseFeed } from '../src/fetchers/rss';
+import { extractDateFromUrlOrText } from '../src/fetchers/html';
 import { normalizeItems, supportsReverseChronEarlyStop, trimAtFirstExisting } from '../src/ingest';
 import { assignCandidates, pickClusterImage, toWorkingClusters } from '../src/cluster';
 import { normalizeImageUrl } from '../src/lib/image';
@@ -349,5 +350,197 @@ describe('RSS parser', () => {
       'new-1',
       'new-after-pinned',
     ]);
+  });
+});
+
+describe('weather & disaster sources, video tagging, and deduplication', () => {
+  it('classifies weather keywords including trough, tropical, meteorological, and weather alerts', () => {
+    const trough = classifyArticle({
+      title: 'Evening Update',
+      snippet: 'A trough is expected to bring increased rainfall across eastern parishes.',
+      feedCategories: [],
+      isOfficialGovSource: false,
+      isVideoSource: true,
+    });
+    expect(trough.category).toBe('Weather & Disaster');
+
+    const met = classifyArticle({
+      title: 'Meteorological Service issues flash flood watch for Jamaica',
+      snippet: 'Heavy rainfall and tropical wave conditions expected.',
+      feedCategories: ['News'],
+      isOfficialGovSource: true,
+    });
+    expect(met.category).toBe('Weather & Disaster');
+    expect(met.isGovProgram).toBe(false);
+  });
+
+  it('maps jis-weather, odpem, metservice, and weather-jamaica-yt directly to Weather & Disaster and deduplicates URLs', async () => {
+    const now = new Date('2026-12-29T14:00:00Z');
+    const items = [
+      {
+        title: 'Morant Bay Mayor Urges Caution Amid Adverse Weather',
+        url: 'https://jis.gov.jm/morant-bay-adverse-weather/?utm_source=rss',
+        snippet: 'Residents urged to monitor conditions.',
+        publishedRaw: '2026-12-29T12:00:00Z',
+        feedCategories: ['News'],
+      },
+      {
+        title: 'Morant Bay Mayor Urges Caution Amid Adverse Weather',
+        url: 'https://jis.gov.jm/morant-bay-adverse-weather',
+        snippet: 'Duplicate URL with different query/trailing slash.',
+        publishedRaw: '2026-12-29T12:00:00Z',
+        feedCategories: ['News'],
+      },
+    ];
+
+    const jisWeather = await normalizeItems(
+      { id: 's-jis-w', slug: 'jis-weather', feed_url: 'https://jis.gov.jm/category/weather-and-climate-change/feed/', is_official_gov: true },
+      items,
+      10,
+      now,
+    );
+    expect(jisWeather).toHaveLength(1);
+    expect(jisWeather[0]?.category).toBe('Weather & Disaster');
+
+    const odpem = await normalizeItems(
+      { id: 's-odpem', slug: 'odpem', feed_url: 'https://www.odpem.gov.jm/weather-alert/', is_official_gov: true },
+      [{ title: 'Bulletin #21: Flash Flood Watch', url: 'https://www.odpem.gov.jm/bulletin-21', snippet: null, publishedRaw: '2026-12-29T12:00:00Z', feedCategories: [] }],
+      10,
+      now,
+    );
+    expect(odpem[0]?.category).toBe('Weather & Disaster');
+
+    const ytWeather = await normalizeItems(
+      {
+        id: 's-wj-yt',
+        slug: 'weather-jamaica-yt',
+        feed_url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCfS5_X4LiZJV5vq6z7itypA',
+        is_official_gov: false,
+      },
+      [
+        {
+          title: 'May Pen Live Camera 24/7 | Clarendon Street Cam',
+          url: 'https://www.youtube.com/watch?v=FfRQelOO7K0',
+          snippet: 'Live weather and street view.',
+          imageUrl: 'https://i.ytimg.com/vi/FfRQelOO7K0/hqdefault.jpg',
+          videoUrl: 'https://www.youtube.com/watch?v=FfRQelOO7K0',
+          publishedRaw: '2026-12-29T12:00:00Z',
+          feedCategories: ['Videos'],
+        },
+      ],
+      10,
+      now,
+    );
+    expect(ytWeather).toHaveLength(1);
+    expect(ytWeather[0]?.category).toBe('Weather & Disaster');
+    expect(ytWeather[0]?.videoUrl).toBe('https://www.youtube.com/watch?v=FfRQelOO7K0');
+    expect(ytWeather[0]?.isVideoOnlySource).toBe(true);
+  });
+
+  it('creates standalone clusters for Weather & Disaster videos while skipping other unmatched videos', () => {
+    const clusters = toWorkingClusters([]);
+    const map = assignCandidates(clusters, [
+      {
+        sourceId: 'src-wj',
+        sourceSlug: 'weather-jamaica-yt',
+        title: 'May Pen Live Camera 24/7',
+        canonicalUrl: 'https://www.youtube.com/watch?v=FfRQelOO7K0',
+        urlHash: 'wj-1',
+        snippet: null,
+        imageUrl: 'https://i.ytimg.com/vi/FfRQelOO7K0/hqdefault.jpg',
+        videoUrl: 'https://www.youtube.com/watch?v=FfRQelOO7K0',
+        isVideoOnlySource: true,
+        publishedAt: '2026-12-29T12:00:00-05:00',
+        category: 'Weather & Disaster',
+        parish: 'Clarendon',
+        isGovProgram: false,
+      },
+      {
+        sourceId: 'src-tvj',
+        sourceSlug: 'tvj-yt',
+        title: 'Met Service issues drought & rainfall update',
+        canonicalUrl: 'https://www.youtube.com/watch?v=tvj12345',
+        urlHash: 'tvj-w1',
+        snippet: 'Meteorological Service warns of dry spell.',
+        imageUrl: 'https://i.ytimg.com/vi/tvj12345/hqdefault.jpg',
+        videoUrl: 'https://www.youtube.com/watch?v=tvj12345',
+        isVideoOnlySource: true,
+        publishedAt: '2026-12-29T12:10:00-05:00',
+        category: 'Weather & Disaster',
+        parish: null,
+        isGovProgram: false,
+      },
+      {
+        sourceId: 'src-tvj',
+        sourceSlug: 'tvj-yt',
+        title: 'Unmatched entertainment clip',
+        canonicalUrl: 'https://www.youtube.com/watch?v=tvj99999',
+        urlHash: 'tvj-other',
+        snippet: null,
+        imageUrl: 'https://i.ytimg.com/vi/tvj99999/hqdefault.jpg',
+        videoUrl: 'https://www.youtube.com/watch?v=tvj99999',
+        isVideoOnlySource: true,
+        publishedAt: '2026-12-29T12:20:00-05:00',
+        category: 'General',
+        parish: null,
+        isGovProgram: false,
+      },
+    ]);
+
+    expect(map.has('wj-1')).toBe(true);
+    expect(map.has('tvj-w1')).toBe(true);
+    expect(map.has('tvj-other')).toBe(false);
+    expect(clusters).toHaveLength(2);
+    expect(clusters.every((c) => c.category === 'Weather & Disaster' && c.hasVideo)).toBe(true);
+  });
+
+  it('extracts dates from ODPEM URLs/text, drops undated HTML scrapes, and enforces 7d max age on ODPEM', async () => {
+    expect(
+      extractDateFromUrlOrText(
+        'https://www.odpem.gov.jm/wp-content/uploads/2024/07/immediate_release_july_3.pdf',
+        'Immediate Release July 3',
+        '',
+      ),
+    ).toBe('2024-07-03');
+
+    const now = new Date('2026-12-29T19:00:00Z');
+    const out = await normalizeItems(
+      {
+        id: 's-odpem',
+        slug: 'odpem',
+        feed_url: 'https://www.odpem.gov.jm/weather-alert/',
+        is_official_gov: true,
+        ingestion_type: 'html_scrape',
+      },
+      [
+        {
+          title: 'Immediate Release July 3',
+          url: 'https://www.odpem.gov.jm/wp-content/uploads/2024/07/immediate_release_july_3.pdf',
+          snippet: null,
+          publishedRaw: '2024-07-03',
+          feedCategories: [],
+        },
+        {
+          title: 'Undated Weather Bulletin Item',
+          url: 'https://www.odpem.gov.jm/bulletin-unknown',
+          snippet: null,
+          publishedRaw: null,
+          feedCategories: [],
+        },
+        {
+          title: 'ODPEM Flash Flood Advisory Issued',
+          url: 'https://www.odpem.gov.jm/2026/12/28/flash-flood-advisory',
+          snippet: null,
+          publishedRaw: '2026-12-28T15:00:00Z',
+          feedCategories: [],
+        },
+      ],
+      10,
+      now,
+      { requireDate: true },
+    );
+
+    expect(out).toHaveLength(1);
+    expect(out[0]?.title).toBe('ODPEM Flash Flood Advisory Issued');
   });
 });

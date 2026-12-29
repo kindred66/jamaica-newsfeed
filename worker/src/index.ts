@@ -105,7 +105,9 @@ export async function runIngestion(env: Env): Promise<RunSummary> {
         continue;
       }
 
-      const candidates = await normalizeItems(source, outcome.items, maxItems, now);
+      const candidates = await normalizeItems(source, outcome.items, maxItems, now, {
+        requireDate: outcome.fromHtmlScrape,
+      });
       await updateSourcePollState(db, source.id, nowIso, {
         etag: outcome.etag,
         lastModified: outcome.lastModified,

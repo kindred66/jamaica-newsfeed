@@ -43,7 +43,7 @@ export interface RawItem {
 
 export type FetchOutcome =
   | { kind: 'not_modified'; etag: string | null; lastModified: string | null; contentHash?: string | null; status: number }
-  | { kind: 'ok'; items: RawItem[]; etag: string | null; lastModified: string | null; contentHash?: string | null; status: number };
+  | { kind: 'ok'; items: RawItem[]; etag: string | null; lastModified: string | null; contentHash?: string | null; status: number; fromHtmlScrape?: boolean };
 
 export const CATEGORIES = [
   'Government & Public Programs',

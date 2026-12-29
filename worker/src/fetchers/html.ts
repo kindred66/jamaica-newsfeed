@@ -94,6 +94,53 @@ export function extractJsonLdItems(blocks: string[], base: URL): RawItem[] {
   return out;
 }
 
+const MONTH_NAMES: Record<string, number> = {
+  jan: 1, january: 1,
+  feb: 2, february: 2,
+  mar: 3, march: 3,
+  apr: 4, april: 4,
+  may: 5,
+  jun: 6, june: 6,
+  jul: 7, july: 7,
+  aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10,
+  nov: 11, november: 11,
+  dec: 12, december: 12,
+};
+
+/** Extract a verifiable date from URL path segments or explicit date text with a year. */
+export function extractDateFromUrlOrText(url: string, title: string, snippet: string): string | null {
+  const fullUrlDate = url.match(/\/(20\d{2})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])(?:\/|$)/);
+  if (fullUrlDate) {
+    return `${fullUrlDate[1]}-${fullUrlDate[2]}-${fullUrlDate[3]}`;
+  }
+
+  const combinedText = `${title} ${snippet}`;
+  const ymUrlDate = url.match(/\/(20\d{2})\/(0[1-9]|1[0-2])(?:\/|$)/);
+  if (ymUrlDate) {
+    const [, year, monthStr] = ymUrlDate;
+    const monthNum = Number(monthStr);
+    const mdMatch = combinedText.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})\b/i);
+    if (mdMatch?.[1] && mdMatch[2] && MONTH_NAMES[mdMatch[1].toLowerCase()] === monthNum) {
+      const day = Math.min(31, Math.max(1, Number(mdMatch[2]))).toString().padStart(2, '0');
+      return `${year}-${monthStr}-${day}`;
+    }
+    return `${year}-${monthStr}-01`;
+  }
+
+  const isoMatch = combinedText.match(/\b(20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))\b/);
+  if (isoMatch?.[1]) return isoMatch[1];
+
+  const mdyMatch = combinedText.match(/\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}\b/i);
+  if (mdyMatch) return mdyMatch[0];
+
+  const dmyMatch = combinedText.match(/\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+20\d{2}\b/i);
+  if (dmyMatch) return dmyMatch[0];
+
+  return null;
+}
+
 /**
  * Scrape headline links from a news homepage using Cloudflare's streaming HTMLRewriter.
  * Strategy (best signal first): JSON-LD articles, <article> cards, then h2/h3 headline links.
@@ -111,6 +158,8 @@ export async function scrapeHtml(
   let currentArticle: Draft | null = null;
   let currentHeadingLink: Draft | null = null;
   let inArticleParagraph = false;
+  let inArticleTime = false;
+  let articleTimeText = '';
 
   const rewriter = new HTMLRewriter()
     .on('script[type="application/ld+json"]', {
@@ -150,9 +199,29 @@ export async function scrapeHtml(
         }
       },
     })
-    .on('article time', {
+    .on('article time, article .entry-date, article .post-date, article .published', {
       element(el) {
-        if (currentArticle && !currentArticle.time) currentArticle.time = el.getAttribute('datetime');
+        if (!currentArticle || currentArticle.time) return;
+        const dt = el.getAttribute('datetime');
+        if (dt) {
+          currentArticle.time = dt;
+          return;
+        }
+        inArticleTime = true;
+        articleTimeText = '';
+        const owner = currentArticle;
+        el.onEndTag(() => {
+          inArticleTime = false;
+          if (!owner.time && articleTimeText.trim()) {
+            owner.time = articleTimeText.trim();
+          }
+          articleTimeText = '';
+        });
+      },
+      text(chunk) {
+        if (inArticleTime && articleTimeText.length < 80) {
+          articleTimeText += chunk.text;
+        }
       },
     })
     .on('article p', {
@@ -216,12 +285,14 @@ export async function scrapeHtml(
     const title = cleanTitle(d.title);
     const url = d.href ? sameSite(d.href, base) : null;
     if (!url || title.length < minLen || title.split(' ').length < minWords) continue;
+    const snippet = d.snippet.trim() || null;
+    const publishedRaw = d.time?.trim() || extractDateFromUrlOrText(url.toString(), title, snippet ?? '');
     push({
       title,
       url: url.toString(),
-      snippet: d.snippet.trim() || null,
+      snippet,
       imageUrl: d.imageUrl,
-      publishedRaw: d.time,
+      publishedRaw,
       feedCategories: [],
     });
   }
