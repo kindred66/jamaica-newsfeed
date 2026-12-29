@@ -167,7 +167,7 @@ export function PushOptIn() {
     }
   };
 
-  if (!supported && !isIosNeedsInstall) return null;
+  // Always render the Alerts button so users can see it across all browsers/webviews
 
   return (
     <>
@@ -231,6 +231,12 @@ export function PushOptIn() {
               </p>
             )}
 
+            {!supported && !isIosNeedsInstall && (
+              <p className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                Browser push alerts are not supported in this browser window. Open in Chrome, Edge, or Safari to enable alerts.
+              </p>
+            )}
+
             <div className="space-y-4">
               <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
                 <div>
@@ -241,7 +247,7 @@ export function PushOptIn() {
                 </div>
                 <button
                   type="button"
-                  disabled={busy || isIosNeedsInstall}
+                  disabled={busy || isIosNeedsInstall || !supported}
                   onClick={togglePush}
                   aria-pressed={subscribed}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
