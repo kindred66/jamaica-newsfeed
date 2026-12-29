@@ -23,6 +23,7 @@ import { TrendingStrip } from './TrendingStrip';
 import { HorizontalScrollRow } from './HorizontalScrollRow';
 import { EmergencyAlertStrip } from './EmergencyAlertStrip';
 import { PreferencesDrawer } from './PreferencesDrawer';
+import { PushOptIn } from './PushOptIn';
 import { FeedbackModal } from './FeedbackModal';
 import { WhatsAppChannelCta } from './WhatsAppChannelCta';
 import { TopFiveDigest, pickDailyTopFive } from './TopFiveDigest';
@@ -384,6 +385,7 @@ export function NewsFeedClient({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
+              <PushOptIn />
               <button
                 type="button"
                 onClick={() => setSearchOpen((prev) => !prev)}
