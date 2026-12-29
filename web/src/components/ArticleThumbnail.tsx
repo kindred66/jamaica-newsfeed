@@ -5,6 +5,7 @@ import { getOrgLogo } from '@/lib/orgLogos';
 
 interface ArticleThumbnailProps {
   src: string | null;
+  alt?: string;
   sourceSlug?: string;
   sourceLabel?: string;
   articleUrl?: string;
@@ -14,6 +15,7 @@ interface ArticleThumbnailProps {
 
 export function ArticleThumbnail({
   src,
+  alt = '',
   sourceSlug,
   sourceLabel,
   articleUrl,
@@ -37,7 +39,7 @@ export function ArticleThumbnail({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={src}
-        alt=""
+        alt={alt}
         width={imgDim}
         height={variant === 'trending' ? 128 : imgDim}
         loading={priority ? 'eager' : 'lazy'}

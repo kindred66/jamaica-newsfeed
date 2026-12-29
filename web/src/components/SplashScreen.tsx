@@ -56,13 +56,15 @@ export function SplashScreen() {
           <img
             src="/logo-icon.png"
             alt=""
+            width={96}
+            height={96}
             className="h-full w-full scale-110 object-cover"
           />
         </div>
 
-        <h2 className="splash-title text-xl font-bold tracking-tight text-white sm:text-2xl">
+        <p className="splash-title text-xl font-bold tracking-tight text-white sm:text-2xl">
           My Jamaica News Feed
-        </h2>
+        </p>
         <p className="splash-tagline mt-1 text-xs font-semibold tracking-wide text-[#FED100] sm:text-sm">
           News From Yaad
         </p>

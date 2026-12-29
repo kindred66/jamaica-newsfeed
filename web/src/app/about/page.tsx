@@ -25,6 +25,8 @@ export default function AboutPage() {
           <img
             src="/logo-full.png"
             alt="My Jamaica News Feed — Independent News & Gov Alerts"
+            width={192}
+            height={192}
             className="h-40 w-auto object-contain sm:h-48"
           />
         </div>

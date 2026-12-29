@@ -61,7 +61,7 @@ export function LiveWireFeed({ clusters }: { clusters: StoryClusterItem[] }) {
                   {org.logoUrl ? (
                     <img
                       src={org.logoUrl}
-                      alt=""
+                      alt={cluster.neutral_headline}
                       width={13}
                       height={13}
                       className="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"

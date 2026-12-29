@@ -20,7 +20,12 @@ const CATEGORY_STYLE: Record<string, string> = {
 
 const SHORT_OUTLET_NAME: Record<string, string> = {
   jis: 'JIS',
+  'jis-weather': 'JIS Weather',
   'jis-yt': 'JIS Video',
+  odpem: 'ODPEM',
+  'odpem-weather': 'ODPEM',
+  metservice: 'Met Service',
+  'weather-jamaica-yt': 'Weather Jamaica',
   nationwide: 'Nationwide 90FM',
   'nationwide-yt': 'Nationwide Video',
   cvm: 'CVM TV',
@@ -247,6 +252,7 @@ export function StoryCard({
 
         <ArticleThumbnail
           src={thumbnailUrl}
+          alt={cluster.neutral_headline}
           sourceSlug={leadSlug}
           sourceLabel={leadLabel}
           articleUrl={cluster.articles[0]?.canonical_url}

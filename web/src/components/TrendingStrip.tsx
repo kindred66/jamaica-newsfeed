@@ -36,6 +36,7 @@ function TrendingCard({ cluster, priority = false }: { cluster: StoryClusterItem
       <div>
         <ArticleThumbnail
           src={thumb}
+          alt={cluster.neutral_headline}
           sourceSlug={lead?.source?.slug}
           sourceLabel={leadLabel}
           articleUrl={lead?.canonical_url}

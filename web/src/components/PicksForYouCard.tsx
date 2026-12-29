@@ -80,7 +80,7 @@ function PickRow({ cluster }: { cluster: StoryClusterItem }) {
         {showPhoto ? (
           <img
             src={cluster.image_url!}
-            alt=""
+            alt={cluster.neutral_headline}
             width={72}
             height={72}
             loading="lazy"
